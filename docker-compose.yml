@@ -1,0 +1,28 @@
+services:
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - QWEN_API_URL=http://qwen:8080
+      - QWEN_TIMEOUT_MS=60000
+      - RATE_LIMIT_RPS=10
+    restart: unless-stopped
+    depends_on:
+      qwen:
+        condition: service_healthy
+
+  qwen:
+    image: qwenlm/qwen3-coder
+    volumes:
+      - ./knowledge:/data/knowledge
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
