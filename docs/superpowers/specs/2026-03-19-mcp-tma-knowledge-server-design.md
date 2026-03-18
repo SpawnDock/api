@@ -45,10 +45,12 @@ Docker-контейнер: Qwen Code
 Env-переменные:
 ```
 PORT=3000
-RATE_LIMIT_PER_SECOND=10
+RATE_LIMIT_RPS=10
 QWEN_API_URL=http://localhost:8080
-KNOWLEDGE_DIR=/app/knowledge
+QWEN_TIMEOUT_MS=60000
 ```
+
+Rate limiting реализуется через `express-rate-limit` с окном 1 секунда и лимитом `RATE_LIMIT_RPS` запросов. CORS: `Access-Control-Allow-Origin: *` без credentials — достаточно для MVP, SSE без auth-заголовков.
 
 ### 2. MCP Server
 
@@ -78,18 +80,74 @@ AI-агент формирует поисковый запрос на естес
 }
 ```
 
-**Обработка ошибок:**
-- Qwen недоступен: `{ "error": "Knowledge service unavailable" }`
-- Таймаут: `{ "error": "Search timeout" }`
+**Валидация input:**
+- `query` обязателен, непустая строка, максимум 2000 символов
+
+**Обработка ошибок (MCP tool result с `isError: true`):**
+- Qwen недоступен: `{ content: [{ type: "text", text: '{"error": "Knowledge service unavailable"}' }], isError: true }`
+- Таймаут (QWEN_TIMEOUT_MS): аналогично с `"error": "Search timeout"`
+- Некорректный query: `"error": "Query is required and must be under 2000 characters"`
 - Rate limit: HTTP 429 на уровне Express (до MCP не доходит)
+
+**Fallback:** если Qwen вернул текст без структурированных sources, оборачиваем как `{ answer: <raw text>, sources: [] }`
 
 ### 3. Qwen Code контейнер
 
-Docker-контейнер с Qwen Code, доступный по HTTP API. Файлы документации примонтированы как volume.
+Docker-контейнер с Qwen Code, доступный по OpenAI-совместимому HTTP API. Файлы документации примонтированы как volume. Только Qwen читает файлы напрямую — MCP-сервер обращается к Qwen по HTTP.
 
-- **API:** HTTP endpoint для запросов
-- **Файлы:** директория `knowledge/` монтируется в контейнер
-- **Задача:** получить запрос, найти релевантную информацию в файлах, сформировать ответ с указанием источников
+**Docker image:** `qwenlm/qwen3-coder` (или актуальный образ Qwen Coder с OpenAI-compatible API). Требует GPU или достаточно RAM для CPU inference.
+
+**API контракт (OpenAI-compatible):**
+
+Запрос от MCP-сервера к Qwen:
+```
+POST {QWEN_API_URL}/v1/chat/completions
+Content-Type: application/json
+
+{
+  "model": "qwen3-coder",
+  "messages": [
+    { "role": "system", "content": "<system prompt — см. ниже>" },
+    { "role": "user", "content": "<query от пользователя>" }
+  ],
+  "temperature": 0.3,
+  "response_format": { "type": "json_object" }  // опционально, если Qwen поддерживает
+}
+```
+
+Ответ от Qwen:
+```json
+{
+  "choices": [
+    {
+      "message": {
+        "content": "{\"answer\": \"...\", \"sources\": [...]}"
+      }
+    }
+  ]
+}
+```
+
+**Системный промпт для Qwen:**
+```
+You are a knowledge assistant for Telegram Mini App (TMA) development.
+You have access to documentation files in /data/knowledge/.
+
+When answering questions:
+1. Search the documentation files for relevant information
+2. Provide a clear, actionable answer in Russian
+3. Include code examples when applicable
+4. Always respond with valid JSON in this format:
+{
+  "answer": "your detailed answer here",
+  "sources": [
+    {"file": "relative/path/to/file.md", "section": "Section Title"}
+  ]
+}
+
+If you cannot find relevant information, set sources to an empty array
+and answer based on your general knowledge about TMA development.
+```
 
 ### 4. База знаний (knowledge/)
 
@@ -135,9 +193,10 @@ knowledge/
 
 ### 5. MCP-клиент (npm-пакет)
 
-Отдельный npm-пакет `mcp-tma-client`. Тонкий клиент, который:
-- Подключается к бэкенду по SSE
-- Предоставляет AI-агенту tool `search`
+Отдельный npm-пакет `mcp-tma-client`. Работает как stdio-to-SSE bridge: AI-агент (docker-git) запускает его как subprocess по stdio, а клиент подключается к удалённому MCP-серверу по SSE и проксирует запросы/ответы.
+
+- С точки зрения AI-агента — это локальный MCP-сервер (stdio)
+- С точки зрения бэкенда — это SSE-клиент
 - Настроен в шаблоне проекта, пользователь не пишет код
 
 Конфигурация в шаблоне проекта (`.mcp.json` или аналог):
@@ -174,25 +233,47 @@ knowledge/
 ```yaml
 services:
   mcp-server:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "3000:3000"
     environment:
+      - PORT=3000
       - QWEN_API_URL=http://qwen:8080
-      - KNOWLEDGE_DIR=/app/knowledge
-      - RATE_LIMIT_PER_SECOND=10
-    volumes:
-      - ./knowledge:/app/knowledge
+      - QWEN_TIMEOUT_MS=60000
+      - RATE_LIMIT_RPS=10
+    restart: unless-stopped
     depends_on:
-      - qwen
+      qwen:
+        condition: service_healthy
 
   qwen:
-    image: qwen-code  # конкретный образ уточнить
-    ports:
-      - "8080:8080"
+    image: qwenlm/qwen3-coder
+    # Порт НЕ проброшен на хост — доступ только через внутреннюю сеть Docker
     volumes:
       - ./knowledge:/data/knowledge
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
 ```
+
+**Dockerfile (mcp-server):**
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --production
+COPY dist/ ./dist/
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
+
+Файлы knowledge монтируются только в Qwen-контейнер. MCP-сервер не читает файлы напрямую — он отправляет запросы Qwen по HTTP.
 
 ## Scope MVP
 
