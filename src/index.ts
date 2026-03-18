@@ -1,10 +1,2 @@
-// src/index.ts
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { server } from "./server.js";
-
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-main().catch(console.error);
+// src/index.ts — placeholder, will be completed in Task 5
+console.log("MCP TMA Knowledge Server — not yet wired.");
