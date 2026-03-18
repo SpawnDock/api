@@ -1,7 +1,0 @@
-{
-  "type": "menu",
-  "name": "Restaurant Menu",
-  "description": "Food ordering TMA with categories, cart, and delivery",
-  "allowed_features": ["categories", "cart", "delivery", "search", "favorites", "reviews"],
-  "default_features": ["categories", "cart", "delivery"]
-}

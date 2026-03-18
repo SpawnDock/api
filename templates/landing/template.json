@@ -1,7 +1,0 @@
-{
-  "type": "landing",
-  "name": "Landing Page",
-  "description": "Single-page landing with hero, features, CTA",
-  "allowed_features": ["hero", "features", "cta", "form", "gallery"],
-  "default_features": ["hero", "features", "cta"]
-}

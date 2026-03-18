@@ -1,7 +1,0 @@
-{
-  "type": "game",
-  "name": "Mini Game",
-  "description": "Canvas/Phaser game with leaderboard and rewards",
-  "allowed_features": ["canvas", "phaser", "leaderboard", "lives", "coins", "levels", "achievements"],
-  "default_features": ["canvas", "leaderboard", "coins"]
-}

@@ -1,7 +1,0 @@
-{
-  "type": "quiz",
-  "name": "Quiz App",
-  "description": "Interactive quiz with timer, results, and sharing",
-  "allowed_features": ["timer", "results", "sharing", "categories", "difficulty", "multiplayer"],
-  "default_features": ["timer", "results", "sharing"]
-}
