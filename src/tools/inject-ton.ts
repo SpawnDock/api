@@ -36,7 +36,11 @@ export async function handleInjectTon(input: InjectTonInput): Promise<InjectTonO
 
     // Inject useTonConnect hook
     if (input.features.includes("wallet") || input.features.includes("payments")) {
-      const hookPath = join(projectPath, "src", "hooks", "useTonConnect.ts");
+      const hooksDir = join(projectPath, "src", "hooks");
+      if (!existsSync(hooksDir)) {
+        mkdirSync(hooksDir, { recursive: true });
+      }
+      const hookPath = join(hooksDir, "useTonConnect.ts");
       writeFileSync(hookPath, generateTonConnectHook(input.network));
       injectedFiles.push("src/hooks/useTonConnect.ts");
     }
