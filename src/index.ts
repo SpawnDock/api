@@ -1,2 +1,10 @@
-// src/index.ts — placeholder, will be completed in Task 12
-console.error("MCP TMA Builder — not yet wired. See Task 12.");
+// src/index.ts
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { server } from "./server.js";
+
+async function main() {
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+}
+
+main().catch(console.error);
