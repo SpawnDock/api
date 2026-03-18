@@ -1,0 +1,64 @@
+// src/mcp.ts
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { queryQwen } from "./qwen/client.js";
+import { config } from "./config.js";
+
+const MAX_QUERY_LENGTH = 2000;
+
+export function createMcpServer(): McpServer {
+  const server = new McpServer({
+    name: "mcp-tma-knowledge",
+    version: "0.1.0",
+  });
+
+  server.tool(
+    "search",
+    "Search the TMA knowledge base for development guidance, templates, and best practices",
+    {
+      query: z.string(),
+    },
+    async ({ query }) => {
+      // Manual validation for spec-compliant error messages
+      if (!query || query.trim().length === 0 || query.length > MAX_QUERY_LENGTH) {
+        return {
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify({ error: "Query is required and must be under 2000 characters" }),
+          }],
+          isError: true,
+        };
+      }
+
+      try {
+        const result = await queryQwen(query, {
+          apiUrl: config.qwenApiUrl,
+          timeoutMs: config.qwenTimeoutMs,
+        });
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify(result, null, 2),
+          }],
+        };
+      } catch (err: any) {
+        const message = err.message.includes("timeout")
+          ? "Search timeout"
+          : err.message.includes("Qwen API")
+            ? "Knowledge service unavailable"
+            : err.message;
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify({ error: message }),
+          }],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  return server;
+}
