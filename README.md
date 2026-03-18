@@ -1,13 +1,32 @@
 # mcp-tma-builder
 
-MCP-сервер для генерации Telegram Mini Apps. Принимает параметры, создает проект из шаблона, кастомизирует через AI, деплоит на Cloudflare Pages и настраивает Telegram-бота.
+MCP-сервер знаний по разработке Telegram Mini Apps. AI-агент (внутри docker-git) спрашивает — сервер отвечает, используя Qwen Code и базу документации.
+
+## Архитектура
+
+```
+AI-агент (docker-git у пользователя)
+    |
+    MCP tool: search({ query: "..." })
+    |
+    mcp-tma-client (npm-пакет, stdio-to-SSE bridge)
+    | HTTP
+    v
+Express сервер (VPS)
+    |-- Rate limit (10 req/s по IP)
+    |-- /sse -> MCP SSE Transport
+    |             |
+    v             v
+         Qwen Code (Docker-контейнер)
+              |
+              Файлы документации (knowledge/)
+```
 
 ## Требования
 
 - Node.js 20+
-- Docker (для docker-git)
-- Аккаунт Supabase
-- Аккаунт Cloudflare
+- Docker + Docker Compose
+- GPU или достаточно RAM для Qwen Code
 
 ## Установка
 
@@ -18,65 +37,40 @@ npm install
 cp .env.example .env
 ```
 
-Заполни `.env`:
+## Переменные окружения
 
 ```
-SUPABASE_URL=https://xxx.supabase.co
-SUPABASE_KEY=your-service-role-key
-CLOUDFLARE_API_TOKEN=your-cf-token
-CLOUDFLARE_ACCOUNT_ID=your-account-id
-ENCRYPTION_KEY=32-byte-hex-key-for-aes256
-WORKSPACE_DIR=/tmp/mcp-tma-workspaces
+PORT=3000
+RATE_LIMIT_RPS=10
+QWEN_API_URL=http://localhost:8080
+QWEN_TIMEOUT_MS=60000
 ```
 
-## Таблицы в Supabase
-
-```sql
-create table users (
-  id bigint primary key,
-  tier text not null default 'free',
-  tma_created int not null default 0,
-  tma_limit int not null default 1,
-  expires_at timestamptz
-);
-
-create table projects (
-  id uuid primary key default gen_random_uuid(),
-  user_id bigint references users(id),
-  status text not null,
-  template_type text not null,
-  project_path text not null,
-  deploy_url text,
-  bot_token_ref text,
-  error_message text,
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
-create table bot_tokens (
-  ref text primary key,
-  user_id bigint references users(id),
-  encrypted_token text not null
-);
-
-create or replace function increment_tma_count(p_user_id bigint)
-returns void as $$
-  update users set tma_created = tma_created + 1 where id = p_user_id;
-$$ language sql;
-```
-
-## Сборка и запуск
+## Запуск (разработка)
 
 ```bash
 npm run build
 npm start
 ```
 
-Или для разработки:
+Или:
 
 ```bash
 npm run dev
 ```
+
+## Запуск (продакшен, Docker)
+
+```bash
+npm run build
+docker compose up -d
+```
+
+Поднимаются два контейнера:
+- `mcp-server` — Express + MCP SSE на порту 3000
+- `qwen` — Qwen Code с примонтированной `knowledge/`
+
+Qwen стартует долго (загрузка модели). Сервер ждёт готовности через healthcheck.
 
 ## Тесты
 
@@ -84,108 +78,92 @@ npm run dev
 npm test
 ```
 
-## Подключение к Claude Desktop
+## Tool: search
 
-Добавь в `claude_desktop_config.json`:
+Единственный MCP tool. Принимает запрос на естественном языке, Qwen ищет по документации и формирует ответ.
+
+**Input:**
+```json
+{
+  "query": "как реализовать корзину в TMA"
+}
+```
+
+**Output:**
+```json
+{
+  "answer": "Для корзины используйте React-контекст...",
+  "sources": [
+    { "file": "templates/shop/components.md", "section": "Cart" },
+    { "file": "guides/webapp-api.md", "section": "MainButton" }
+  ]
+}
+```
+
+Ограничения: query не пустой, максимум 2000 символов.
+
+## База знаний (knowledge/)
+
+```
+knowledge/
+  guides/
+    getting-started.md      -- начало разработки TMA
+    webapp-api.md           -- WebApp API (MainButton, BackButton, HapticFeedback...)
+    navigation.md           -- роутинг, BackButton, deep linking
+    theming.md              -- темы, CSS-переменные, dark/light
+    ton-connect.md          -- TON Connect интеграция
+    common-mistakes.md      -- типичные ошибки
+    deploy/
+      cloudflare-pages.md
+      vercel.md
+      github-pages.md
+  templates/
+    shop/                   -- промпт + компоненты для магазина
+    game/                   -- игра (Canvas/Phaser)
+    landing/                -- лендинг
+    quiz/                   -- квиз
+    menu/                   -- ресторанное меню
+    portfolio/              -- портфолио
+  reference/
+    twa-sdk.md              -- справочник @twa-dev/sdk
+    telegram-bot-api.md     -- Bot API (WebApp часть)
+```
+
+## MCP-клиент (для пользователей)
+
+npm-пакет `mcp-tma-client` в `packages/mcp-tma-client/`. Работает как stdio-to-SSE bridge — AI-агент видит его как локальный MCP-сервер, а он проксирует запросы на бэкенд.
+
+Конфигурация в проекте пользователя (`.mcp.json`):
 
 ```json
 {
   "mcpServers": {
-    "tma-builder": {
-      "command": "node",
-      "args": ["D:/Projects/MCP/mcp-tma-builder/dist/index.js"],
+    "tma-knowledge": {
+      "command": "npx",
+      "args": ["mcp-tma-client"],
       "env": {
-        "SUPABASE_URL": "...",
-        "SUPABASE_KEY": "...",
-        "CLOUDFLARE_API_TOKEN": "...",
-        "CLOUDFLARE_ACCOUNT_ID": "...",
-        "ENCRYPTION_KEY": "...",
-        "WORKSPACE_DIR": "/tmp/mcp-tma-workspaces"
+        "MCP_SERVER_URL": "https://tma-api.example.com/sse"
       }
     }
   }
 }
 ```
 
-## Tools
+## Структура проекта
 
-### scaffold_tma
-
-Создает проект из шаблона.
-
-```json
-{
-  "user_id": 123456,
-  "type": "shop",
-  "name": "Sneakers Store",
-  "theme": "dark",
-  "colors": { "primary": "#fff", "secondary": "#ccc", "background": "#111" },
-  "locale": "ru",
-  "features": ["catalog", "cart", "checkout"]
-}
 ```
-
-Шаблоны: `landing`, `shop`, `game`, `quiz`, `menu`, `portfolio`.
-
-### inject_ton
-
-Добавляет TON Connect в проект.
-
-```json
-{
-  "user_id": 123456,
-  "project_id": "uuid",
-  "features": ["wallet", "payments"],
-  "network": "testnet"
-}
+src/
+  index.ts          -- точка входа, запуск Express
+  server.ts         -- Express: CORS, rate limit, health, SSE
+  mcp.ts            -- MCP server, tool search
+  config.ts         -- env-переменные
+  qwen/
+    client.ts       -- HTTP-клиент к Qwen API
+    parser.ts       -- парсинг ответа, fallback
+    prompts.ts      -- системный промпт
+packages/
+  mcp-tma-client/   -- npm-пакет тонкого клиента
+knowledge/          -- база знаний (markdown)
+Dockerfile
+docker-compose.yml
 ```
-
-### customize_in_docker
-
-Запускает AI-агента для кастомизации и сборки.
-
-```json
-{
-  "user_id": 123456,
-  "project_id": "uuid",
-  "agent": "claude",
-  "prompt": "Сделай магазин кроссовок с каталогом Nike и Adidas",
-  "playwright": false
-}
-```
-
-### deploy_to_cloudflare
-
-Деплоит собранный проект.
-
-```json
-{
-  "user_id": 123456,
-  "project_id": "uuid",
-  "project_name": "sneakers-store"
-}
-```
-
-### setup_bot
-
-Настраивает Telegram-бота.
-
-```json
-{
-  "user_id": 123456,
-  "project_id": "uuid",
-  "bot_token": "123:ABC-DEF",
-  "webapp_url": "https://sneakers-store.pages.dev",
-  "description": "Магазин кроссовок"
-}
-```
-
-## Подписки
-
-| | Free | Pro | Business |
-|---|---|---|---|
-| Шаблоны | landing, portfolio | + shop, menu, quiz | + game |
-| TON | нет | wallet, payments | + nft, jettons |
-| Лимит TMA | 1 | 10/мес | безлимит |
-| AI-агент | codex | claude, codex | + gemini |
-| Кастомный домен | нет | нет | да |
