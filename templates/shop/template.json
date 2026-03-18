@@ -1,0 +1,7 @@
+{
+  "type": "shop",
+  "name": "Online Shop",
+  "description": "E-commerce TMA with catalog, cart, and checkout",
+  "allowed_features": ["catalog", "cart", "search", "favorites", "checkout", "categories", "filters"],
+  "default_features": ["catalog", "cart", "checkout"]
+}

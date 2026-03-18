@@ -29,4 +29,11 @@ describe("registry", () => {
     expect(list.length).toBeGreaterThanOrEqual(1);
     expect(list.some(t => t.type === "landing")).toBe(true);
   });
+
+  it("lists all 6 templates", () => {
+    const list = listTemplates();
+    expect(list.length).toBe(6);
+    const types = list.map(t => t.type).sort();
+    expect(types).toEqual(["game", "landing", "menu", "portfolio", "quiz", "shop"]);
+  });
 });

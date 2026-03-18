@@ -1,0 +1,7 @@
+{
+  "type": "portfolio",
+  "name": "Portfolio",
+  "description": "Personal portfolio with projects gallery and contacts",
+  "allowed_features": ["projects", "gallery", "contacts", "resume", "blog", "testimonials"],
+  "default_features": ["projects", "gallery", "contacts"]
+}
