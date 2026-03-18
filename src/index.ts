@@ -1,2 +1,9 @@
-// src/index.ts — placeholder, will be completed in Task 5
-console.log("MCP TMA Knowledge Server — not yet wired.");
+// src/index.ts
+import { createApp } from "./server.js";
+import { config } from "./config.js";
+
+const app = createApp();
+
+app.listen(config.port, () => {
+  console.log(`MCP TMA Knowledge Server listening on port ${config.port}`);
+});

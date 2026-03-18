@@ -13,6 +13,8 @@ import { createMcpServer } from "../mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
+type ContentItem = { type: string; text: string };
+
 async function createConnectedClient() {
   const server = createMcpServer();
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -42,9 +44,9 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: "how to set up TMA" } });
 
     expect(result.isError).toBeFalsy();
-    expect(result.content).toHaveLength(1);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    expect(content).toHaveLength(1);
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.answer).toBe("Use TMA SDK v2");
     expect(parsed.sources).toContain("docs/setup.md");
   });
@@ -54,8 +56,8 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: "" } });
 
     expect(result.isError).toBe(true);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toMatch(/Query is required/);
   });
 
@@ -64,8 +66,8 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: "   " } });
 
     expect(result.isError).toBe(true);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toMatch(/Query is required/);
   });
 
@@ -75,8 +77,8 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: longQuery } });
 
     expect(result.isError).toBe(true);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toMatch(/2000 characters/);
   });
 
@@ -87,8 +89,8 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: "some query" } });
 
     expect(result.isError).toBe(true);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toBe("Knowledge service unavailable");
   });
 
@@ -99,8 +101,8 @@ describe("MCP search tool", () => {
     const result = await client.callTool({ name: "search", arguments: { query: "some query" } });
 
     expect(result.isError).toBe(true);
-    const text = (result.content[0] as { type: string; text: string }).text;
-    const parsed = JSON.parse(text);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toBe("Search timeout");
   });
 });
