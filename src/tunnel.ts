@@ -1,0 +1,119 @@
+// src/tunnel.ts
+import { WebSocketServer, WebSocket } from "ws";
+import type { Server } from "node:http";
+import type { Runtime, SerializedHttpResponse } from "./types.js";
+import { connectTunnelSession, disconnectTunnelSession, heartbeatTunnelSession } from "./projects.js";
+import { saveState } from "./store.js";
+import { config } from "./config.js";
+
+export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePath: string): void {
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on("upgrade", (request, socket, head) => {
+    const url = new URL(request.url ?? "/", config.publicOrigin);
+    if (url.pathname !== config.tunnelPath) {
+      socket.destroy();
+      return;
+    }
+
+    const deviceToken = url.searchParams.get("token");
+    if (!deviceToken) {
+      socket.destroy();
+      return;
+    }
+
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      handleTunnelConnection(ws, deviceToken, runtime, stateFilePath);
+    });
+  });
+}
+
+function handleTunnelConnection(ws: WebSocket, deviceToken: string, runtime: Runtime, stateFilePath: string): void {
+  let sessionId: string | null = null;
+  let projectSlug: string | null = null;
+
+  ws.on("message", (data) => {
+    let msg: any;
+    try { msg = JSON.parse(data.toString()); } catch { return; }
+
+    // First message must be "hello"
+    if (!sessionId) {
+      if (msg.type !== "hello" || !msg.projectSlug) {
+        ws.close();
+        return;
+      }
+
+      // Find device by secret
+      const device = runtime.state.deviceCredentials.find((d) => d.secret === deviceToken && !d.revokedAt);
+      if (!device) { ws.close(); return; }
+
+      const result = connectTunnelSession(runtime.state, {
+        projectSlug: msg.projectSlug,
+        deviceId: device.id,
+        deviceSecret: deviceToken,
+        localOrigin: `http://127.0.0.1:${msg.port ?? 3000}`,
+      });
+
+      if ("error" in result) { ws.close(); return; }
+
+      runtime.state = result.state;
+      sessionId = result.session.id;
+      projectSlug = result.project.slug;
+
+      runtime.connectionsBySlug.set(projectSlug, {
+        sessionId,
+        projectSlug,
+        deviceId: device.id,
+        ws,
+      });
+
+      saveState(stateFilePath, runtime.state);
+      ws.send(JSON.stringify({ type: "connected", sessionId, projectSlug }));
+      return;
+    }
+
+    // Subsequent messages
+    if (msg.type === "heartbeat" && sessionId) {
+      runtime.state = heartbeatTunnelSession(runtime.state, sessionId);
+      return;
+    }
+
+    if (msg.type === "http-response" && msg.response) {
+      const resp = msg.response as SerializedHttpResponse;
+      const pending = runtime.pendingResponses.get(resp.requestId);
+      if (!pending) return;
+
+      runtime.pendingResponses.delete(resp.requestId);
+      clearTimeout(pending.timeoutId);
+
+      const expressRes = pending.response;
+      for (const [name, value] of resp.headers) {
+        expressRes.setHeader(name, value);
+      }
+      if (resp.body) {
+        const buf = resp.body.encoding === "base64"
+          ? Buffer.from(resp.body.value, "base64")
+          : Buffer.from(resp.body.value, "utf-8");
+        expressRes.status(resp.status).send(buf);
+      } else {
+        expressRes.status(resp.status).end();
+      }
+    }
+  });
+
+  ws.on("close", () => {
+    if (sessionId && projectSlug) {
+      runtime.connectionsBySlug.delete(projectSlug);
+      runtime.state = disconnectTunnelSession(runtime.state, sessionId);
+      saveState(stateFilePath, runtime.state);
+
+      for (const [reqId, pending] of runtime.pendingResponses) {
+        if (pending.slug === projectSlug) {
+          clearTimeout(pending.timeoutId);
+          pending.response.status(503).json({ error: "tunnel_disconnected" });
+          runtime.pendingResponses.delete(reqId);
+        }
+      }
+    }
+  });
+}
