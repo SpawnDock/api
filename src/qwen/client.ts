@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { SYSTEM_PROMPT } from "./prompts.js";
 import { parseQwenResponse, type SearchResult } from "./parser.js";
 
@@ -10,12 +11,20 @@ export async function queryQwen(query: string, options: QwenOptions): Promise<Se
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (config.hfToken) {
+    headers["Authorization"] = `Bearer ${config.hfToken}`;
+  }
+
   try {
     const res = await fetch(`${options.apiUrl}/v1/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
-        model: "qwen3-coder",
+        model: config.qwenModel,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: query },
