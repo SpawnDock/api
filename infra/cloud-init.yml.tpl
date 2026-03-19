@@ -27,6 +27,9 @@ runcmd:
       'QWEN_MODEL=Qwen/Qwen3-Coder' \
       'QWEN_TIMEOUT_MS=60000' \
       'RATE_LIMIT_RPS=10' \
+      'PUBLIC_ORIGIN=${public_origin}' \
+      'TELEGRAM_BOT_TOKEN=${telegram_bot_token}' \
+      'STATE_FILE=/opt/mcp/.spawndock/state.json' \
       > /opt/mcp/.env
   - chmod 0600 /opt/mcp/.env
 

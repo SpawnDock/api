@@ -8,3 +8,16 @@ services:
     env_file:
       - .env
     restart: unless-stopped
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/bot/polling.js"]
+    env_file:
+      - .env
+    environment:
+      - CONTROL_PLANE_URL=http://mcp-server:3000
+    restart: unless-stopped
+    depends_on:
+      - mcp-server

@@ -27,3 +27,14 @@ variable "location" {
   type        = string
   default     = "fsn1"
 }
+
+variable "telegram_bot_token" {
+  description = "Telegram Bot API token"
+  type        = string
+  sensitive   = true
+}
+
+variable "public_origin" {
+  description = "Public origin URL for the server"
+  type        = string
+}

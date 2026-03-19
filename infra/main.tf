@@ -44,6 +44,8 @@ resource "hcloud_server" "mcp" {
   firewall_ids = [hcloud_firewall.mcp.id]
 
   user_data = templatefile("${path.module}/cloud-init.yml.tpl", {
-    hf_token = var.hf_token
+    hf_token           = var.hf_token
+    telegram_bot_token = var.telegram_bot_token
+    public_origin      = var.public_origin
   })
 }
