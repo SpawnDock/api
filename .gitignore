@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .env
+
+# OpenTofu / Terraform
+infra/terraform.tfvars
