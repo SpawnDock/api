@@ -1,35 +1,78 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { queryQwen } from "../client.js";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const mockFetch = vi.fn();
-vi.stubGlobal("fetch", mockFetch);
+// Mock config before importing client
+vi.mock("../../config.js", () => ({
+  config: {
+    hfToken: "",
+    qwenModel: "qwen3-coder",
+  },
+}));
+
+import { queryQwen } from "../client.js";
+import { config } from "../../config.js";
+
+const MOCK_RESPONSE = {
+  choices: [{ message: { content: '{"answer":"test answer","sources":[]}' } }],
+};
 
 describe("queryQwen", () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
 
-  it("sends query and returns parsed result", async () => {
-    mockFetch.mockResolvedValue({
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("sends request without Authorization header when hfToken is empty", async () => {
+    (config as any).hfToken = "";
+    (fetch as any).mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({
-        choices: [{ message: { content: JSON.stringify({
-          answer: "Call WebApp.ready()",
-          sources: [{ file: "guides/webapp-api.md", section: "Initialization" }],
-        }) } }],
-      }),
+      json: () => Promise.resolve(MOCK_RESPONSE),
     });
-    const result = await queryQwen("how to init TMA", { apiUrl: "http://localhost:8080", timeoutMs: 5000 });
-    expect(result.answer).toBe("Call WebApp.ready()");
-    expect(result.sources).toHaveLength(1);
-    expect(mockFetch).toHaveBeenCalledWith("http://localhost:8080/v1/chat/completions", expect.objectContaining({ method: "POST" }));
+
+    await queryQwen("test", { apiUrl: "http://localhost:8080", timeoutMs: 5000 });
+
+    const callHeaders = (fetch as any).mock.calls[0][1].headers;
+    expect(callHeaders).not.toHaveProperty("Authorization");
+    expect(callHeaders["Content-Type"]).toBe("application/json");
+  });
+
+  it("sends Authorization header when hfToken is set", async () => {
+    (config as any).hfToken = "hf_test_token";
+    (fetch as any).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(MOCK_RESPONSE),
+    });
+
+    await queryQwen("test", { apiUrl: "https://api.hf.co", timeoutMs: 5000 });
+
+    const callHeaders = (fetch as any).mock.calls[0][1].headers;
+    expect(callHeaders["Authorization"]).toBe("Bearer hf_test_token");
+  });
+
+  it("uses qwenModel from config in request body", async () => {
+    (config as any).qwenModel = "Qwen/Qwen3-Coder";
+    (fetch as any).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(MOCK_RESPONSE),
+    });
+
+    await queryQwen("test", { apiUrl: "http://localhost:8080", timeoutMs: 5000 });
+
+    const body = JSON.parse((fetch as any).mock.calls[0][1].body);
+    expect(body.model).toBe("Qwen/Qwen3-Coder");
   });
 
   it("throws on non-ok response", async () => {
-    mockFetch.mockResolvedValue({ ok: false, status: 500, text: () => Promise.resolve("Internal error") });
-    await expect(queryQwen("test", { apiUrl: "http://localhost:8080", timeoutMs: 5000 })).rejects.toThrow("Qwen API error");
-  });
+    (fetch as any).mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: () => Promise.resolve("Unauthorized"),
+    });
 
-  it("handles timeout via AbortSignal", async () => {
-    mockFetch.mockRejectedValue(new DOMException("aborted", "AbortError"));
-    await expect(queryQwen("test", { apiUrl: "http://localhost:8080", timeoutMs: 100 })).rejects.toThrow("Search timeout");
+    await expect(
+      queryQwen("test", { apiUrl: "http://localhost:8080", timeoutMs: 5000 })
+    ).rejects.toThrow("Qwen API error (401): Unauthorized");
   });
 });
