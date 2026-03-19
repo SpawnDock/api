@@ -1,6 +1,6 @@
 # mcp-tma-builder
 
-MCP-сервер знаний по разработке Telegram Mini Apps. AI-агент (внутри docker-git) спрашивает — сервер отвечает, используя Qwen Code и базу документации.
+MCP-сервер знаний по разработке Telegram Mini Apps и TON blockchain. AI-агент спрашивает — сервер отвечает, используя Qwen Code и базу из 55 документов (29,500+ строк).
 
 ## Архитектура
 
@@ -19,7 +19,7 @@ Express сервер (VPS)
     v             v
          Qwen Code (Docker-контейнер)
               |
-              Файлы документации (knowledge/)
+              knowledge/ (55 markdown-файлов)
 ```
 
 ## Требования
@@ -104,29 +104,91 @@ npm test
 
 ## База знаний (knowledge/)
 
+55 файлов, 29,500+ строк документации. Покрывает всю экосистему TMA + TON.
+
+### TMA разработка
+
 ```
-knowledge/
-  guides/
-    getting-started.md      -- начало разработки TMA
-    webapp-api.md           -- WebApp API (MainButton, BackButton, HapticFeedback...)
-    navigation.md           -- роутинг, BackButton, deep linking
-    theming.md              -- темы, CSS-переменные, dark/light
-    ton-connect.md          -- TON Connect интеграция
-    common-mistakes.md      -- типичные ошибки
-    deploy/
-      cloudflare-pages.md
-      vercel.md
-      github-pages.md
-  templates/
-    shop/                   -- промпт + компоненты для магазина
-    game/                   -- игра (Canvas/Phaser)
-    landing/                -- лендинг
-    quiz/                   -- квиз
-    menu/                   -- ресторанное меню
-    portfolio/              -- портфолио
-  reference/
-    twa-sdk.md              -- справочник @twa-dev/sdk
-    telegram-bot-api.md     -- Bot API (WebApp часть)
+guides/
+  getting-started.md         -- создание проекта, Vite + React + TWA SDK
+  webapp-api.md              -- WebApp API: MainButton, BackButton, HapticFeedback, Popup
+  navigation.md              -- роутинг, BackButton, deep linking, табы
+  theming.md                 -- темы Telegram, CSS-переменные, dark/light
+  common-mistakes.md         -- 10 типичных ошибок с исправлениями
+  advanced-tma-features.md   -- CloudStorage, BiometricManager, QR-сканер, Invoice, Fullscreen, Accelerometer
+  performance.md             -- бандл, lazy loading, виртуализация, кэширование
+  testing-tma.md             -- моки WebApp SDK, TON Connect, Playwright E2E
+  security.md                -- initData HMAC, CSP, XSS, rate limiting
+  workflows.md               -- 6 end-to-end воркфлоу (beginner -> advanced)
+```
+
+### Деплой
+
+```
+guides/deploy/
+  cloudflare-pages.md        -- Wrangler CLI, GitHub integration
+  vercel.md                  -- Vercel CLI, конфигурация
+  github-pages.md            -- GitHub Actions, SPA routing
+```
+
+### TON Connect
+
+```
+guides/
+  ton-connect.md             -- базовая интеграция: wallet, transfer, manifest
+  ton-connect-advanced.md    -- get-методы, мульти-сообщения, TON Proof, Jetton/NFT
+  ton-agentic-patterns.md    -- 3 модели AI-blockchain: Propose+Approve, Agentic, Read-Only
+```
+
+### TON Blockchain
+
+```
+guides/
+  ton-smart-contracts.md     -- Tolk, Tact, FunC, акторная модель, Blueprint
+  ton-tvm.md                 -- TVM: стек, cells, газ, регистры, опкоды
+  ton-jettons.md             -- TEP-74, мастер/кошелёк, минт/трансфер/сжигание
+  ton-nft.md                 -- TEP-62, коллекции, метаданные, royalty, SBT
+  ton-defi.md                -- AMM, стейкинг, DAO, multisig, DeDust/Ston.fi
+  ton-swap-dex.md            -- DeDust, Ston.fi, Omniston, LP, swap UI
+  ton-wallet-versions.md     -- v3r2, v4r2, v5r1, Agentic wallet сравнение
+  ton-agentic-wallets.md     -- автономные AI-кошельки, operator/owner ключи
+  ton-dns.md                 -- .ton, .t.me домены, TEP-81
+  ton-sites.md               -- ADNL, RLDP, децентрализованный хостинг
+  ton-storage.md             -- Bag of Cells, storage providers, файлы
+  ton-payment-channels.md    -- off-chain каналы, микротранзакции
+  ton-payments-tma.md        -- 5 способов оплаты: TON, Jetton, Stars, TON Pay, Invoice
+  ton-analytics.md           -- forensics, мониторинг, whale alerts
+  ton-transaction-tracking.md -- lifecycle, hash типы, polling, SSE
+  ton-contract-security.md   -- 10 уязвимостей, аудит, TEP compliance
+  ton-appkit.md              -- @ton/appkit, React hooks, swap integration
+```
+
+### TMA шаблоны (6 типов)
+
+```
+templates/
+  shop/       -- каталог, корзина, checkout (prompt.md + components.md)
+  game/       -- Canvas/Phaser, лидерборд, скоринг
+  landing/    -- hero, features, CTA
+  quiz/       -- вопросы, таймер, результаты
+  menu/       -- категории, корзина, доставка
+  portfolio/  -- проекты, галерея, контакты
+```
+
+### Справочники
+
+```
+reference/
+  twa-sdk.md              -- @twa-dev/sdk API (все методы и типы)
+  telegram-bot-api.md     -- Bot API для TMA
+  ton-sdk.md              -- @ton/ton, @ton/crypto, tonweb
+  ton-apis.md             -- TON Center, TON API (tonapi.io)
+  ton-standards.md        -- TEP-62, TEP-64, TEP-74, TEP-66, TEP-81, TEP-85, TEP-89
+  ton-popular-tokens.md   -- USDT, NOT, DOGS, STON, GRAM + адреса контрактов
+  blueprint.md            -- Blueprint framework, Sandbox, деплой
+  ton-explorers.md        -- Tonviewer, TON Scan, TONAPI, инструменты
+  tolk-language.md        -- Tolk: синтаксис, типы, миграция с FunC
+  ton-mcp-ecosystem.md    -- обзор всех MCP-серверов в экосистеме TON
 ```
 
 ## MCP-клиент (для пользователей)
@@ -163,7 +225,7 @@ src/
     prompts.ts      -- системный промпт
 packages/
   mcp-tma-client/   -- npm-пакет тонкого клиента
-knowledge/          -- база знаний (markdown)
+knowledge/          -- база знаний (55 файлов)
 Dockerfile
 docker-compose.yml
 ```
