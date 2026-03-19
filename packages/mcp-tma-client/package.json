@@ -1,9 +1,15 @@
 {
-  "name": "mcp-tma-client",
-  "version": "0.1.0",
+  "name": "@spawn-dock/mcp",
+  "version": "1.0.0",
   "type": "module",
   "bin": {
     "mcp-tma-client": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc",
