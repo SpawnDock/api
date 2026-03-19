@@ -7,7 +7,9 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bot": "node dist/bot/polling.js",
+    "bot:dev": "tsx src/bot/polling.ts"
   },
   "keywords": [],
   "author": "",

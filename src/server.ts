@@ -5,12 +5,14 @@ import rateLimit from "express-rate-limit";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { createMcpServer } from "./mcp.js";
 import { config } from "./config.js";
+import { projectRoutes } from "./routes/projects.js";
+import { previewRoutes } from "./routes/preview.js";
+import type { Runtime } from "./types.js";
 
-export function createApp() {
+export function createApp(runtime: Runtime) {
   const app = express();
 
   app.use(cors());
-  app.use(express.json());
 
   app.use(rateLimit({
     windowMs: 1000,
@@ -22,6 +24,15 @@ export function createApp() {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  // Mount JSON body parsing ONLY on API routes (not preview — preview reads raw body)
+  const apiRouter = express.Router();
+  apiRouter.use(express.json());
+  apiRouter.use(projectRoutes(runtime, config.stateFile));
+  app.use(apiRouter);
+
+  // Preview proxy — MUST be mounted WITHOUT express.json() to read raw body stream
+  app.use(previewRoutes(runtime));
 
   // SSE endpoint for MCP clients
   const transports: Record<string, SSEServerTransport> = {};
@@ -39,7 +50,7 @@ export function createApp() {
     });
   });
 
-  app.post("/messages", async (req, res) => {
+  app.post("/messages", express.json(), async (req, res) => {
     const sessionId = req.query.sessionId as string;
     const transport = transports[sessionId];
     if (!transport) {
