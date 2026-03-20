@@ -9,6 +9,14 @@ vi.mock("../mcp.js", () => ({
   }),
 }));
 
+vi.mock("../store.js", async () => {
+  const actual = await vi.importActual<typeof import("../store.js")>("../store.js");
+  return {
+    ...actual,
+    saveState: vi.fn(),
+  };
+});
+
 import { createApp } from "../server.js";
 
 const mockRuntime: Runtime = {
@@ -32,5 +40,31 @@ describe("Express server", () => {
       .send({});
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Unknown session");
+  });
+
+  it("POST /v1/bootstrap/claim returns flat bootstrap fields", async () => {
+    const app = createApp({
+      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
+      connectionsBySlug: new Map(),
+      pendingResponses: new Map(),
+    });
+
+    const created = await request(app)
+      .post("/api/projects")
+      .send({ title: "Test App" });
+
+    expect(created.status).toBe(201);
+    expect(created.body.pairingToken.token).toBeTruthy();
+
+    const claimed = await request(app)
+      .post("/v1/bootstrap/claim")
+      .send({ token: created.body.pairingToken.token });
+
+    expect(claimed.status).toBe(201);
+    expect(claimed.body.projectId).toBeTruthy();
+    expect(claimed.body.projectSlug).toBeTruthy();
+    expect(claimed.body.deviceSecret).toBeTruthy();
+    expect(claimed.body.controlPlaneUrl).toBeTruthy();
+    expect(claimed.body.launchUrl).toBeTruthy();
   });
 });

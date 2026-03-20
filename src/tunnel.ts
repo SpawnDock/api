@@ -22,13 +22,21 @@ export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePa
       return;
     }
 
+    const protocolVersion = url.searchParams.get("protocolVersion");
+
     wss.handleUpgrade(request, socket, head, (ws) => {
-      handleTunnelConnection(ws, deviceToken, runtime, stateFilePath);
+      handleTunnelConnection(ws, deviceToken, protocolVersion, runtime, stateFilePath);
     });
   });
 }
 
-function handleTunnelConnection(ws: WebSocket, deviceToken: string, runtime: Runtime, stateFilePath: string): void {
+function handleTunnelConnection(
+  ws: WebSocket,
+  deviceToken: string,
+  protocolVersion: string | null,
+  runtime: Runtime,
+  stateFilePath: string
+): void {
   let sessionId: string | null = null;
   let projectSlug: string | null = null;
 
@@ -39,6 +47,16 @@ function handleTunnelConnection(ws: WebSocket, deviceToken: string, runtime: Run
     // First message must be "hello"
     if (!sessionId) {
       if (msg.type !== "hello" || !msg.projectSlug) {
+        ws.close();
+        return;
+      }
+
+      if (protocolVersion !== null && protocolVersion !== "1") {
+        ws.close();
+        return;
+      }
+
+      if (msg.protocolVersion !== undefined && msg.protocolVersion !== 1) {
         ws.close();
         return;
       }
@@ -68,13 +86,21 @@ function handleTunnelConnection(ws: WebSocket, deviceToken: string, runtime: Run
       });
 
       saveState(stateFilePath, runtime.state);
-      ws.send(JSON.stringify({ type: "connected", sessionId, projectSlug }));
       return;
     }
 
     // Subsequent messages
     if (msg.type === "heartbeat" && sessionId) {
       runtime.state = heartbeatTunnelSession(runtime.state, sessionId);
+      return;
+    }
+
+    if (msg.type === "pong") {
+      return;
+    }
+
+    if (msg.type === "error") {
+      console.warn("Tunnel client error", msg);
       return;
     }
 
