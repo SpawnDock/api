@@ -58,6 +58,8 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
     const project = result.project;
     res.status(201).json({
       project,
+      projectId: project.id,
+      projectSlug: project.slug,
       deviceCredential: { id: result.deviceCredential.id, label: result.deviceCredential.label },
       deviceSecret: result.deviceCredential.secret,
       mcpApiKey: result.mcpApiKey,

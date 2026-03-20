@@ -11,6 +11,7 @@ import type { Runtime } from "./types.js";
 
 export function createApp(runtime: Runtime) {
   const app = express();
+  const jsonBodyParser = express.json();
 
   app.use(cors());
 
@@ -25,11 +26,15 @@ export function createApp(runtime: Runtime) {
     res.json({ status: "ok" });
   });
 
-  // Mount JSON body parsing ONLY on API routes (not preview — preview reads raw body)
-  const apiRouter = express.Router();
-  apiRouter.use(express.json());
-  apiRouter.use(projectRoutes(runtime, config.stateFile));
-  app.use(apiRouter);
+  // Mount JSON parsing only for control-plane API routes.
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api/") || req.path === "/v1/bootstrap/claim") {
+      return jsonBodyParser(req, res, next);
+    }
+
+    return next();
+  });
+  app.use(projectRoutes(runtime, config.stateFile));
 
   // Preview proxy — MUST be mounted WITHOUT express.json() to read raw body stream
   app.use(previewRoutes(runtime));
@@ -50,7 +55,7 @@ export function createApp(runtime: Runtime) {
     });
   });
 
-  app.post("/messages", express.json(), async (req, res) => {
+  app.post("/messages", async (req, res) => {
     const sessionId = req.query.sessionId as string;
     const transport = transports[sessionId];
     if (!transport) {
