@@ -2,8 +2,12 @@
 export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
   rateLimitRps: parseInt(process.env.RATE_LIMIT_RPS || "10", 10),
+  qwenMode: process.env.QWEN_MODE || "http",
   qwenApiUrl: process.env.QWEN_API_URL || "http://localhost:8080",
   qwenTimeoutMs: parseInt(process.env.QWEN_TIMEOUT_MS || "60000", 10),
+  qwenCodeCommand: process.env.QWEN_CODE_COMMAND || "qwen",
+  qwenCodeCwd: process.env.QWEN_CODE_CWD || process.cwd(),
+  qwenCodeAuthType: (process.env.QWEN_CODE_AUTH_TYPE || "qwen-oauth") as "qwen-oauth" | "openai",
   hfToken: process.env.HF_TOKEN || "",
   qwenModel: process.env.QWEN_MODEL || "qwen3-coder",
   openrouterApiKey: process.env.OPENROUTER_KEY || "",

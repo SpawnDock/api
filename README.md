@@ -42,8 +42,11 @@ cp .env.example .env
 ```
 PORT=3000
 RATE_LIMIT_RPS=10
+QWEN_MODE=http
 QWEN_API_URL=http://localhost:8080
 QWEN_TIMEOUT_MS=60000
+QWEN_CODE_COMMAND=qwen
+QWEN_CODE_AUTH_TYPE=qwen-oauth
 PUBLIC_ORIGIN=http://localhost:3000
 
 TELEGRAM_BOT_TOKEN=
@@ -54,6 +57,11 @@ BOT_POLL_TIMEOUT=25
 ```
 
 `TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/test?startapp=<slug>`.
+
+Экспериментальный режим Qwen Code backend:
+- `QWEN_MODE=cli` переключает поиск с HTTP/OpenRouter на локальный `qwen` CLI.
+- `QWEN_CODE_COMMAND` задаёт путь до бинаря Qwen Code.
+- `QWEN_CODE_AUTH_TYPE=qwen-oauth` ожидает OAuth credentials в `~/.qwen/oauth_creds.json`.
 
 ## Запуск (разработка)
 

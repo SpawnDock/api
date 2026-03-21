@@ -3,7 +3,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { queryQwen } from "./qwen/client.js";
 import { config } from "./config.js";
-import { searchLocalKnowledge } from "./local-search.js";
+import { searchLocalKnowledge, searchLocalKnowledgeContext } from "./local-search.js";
+import { queryQwenCode } from "./qwen/code.js";
 
 const MAX_QUERY_LENGTH = 2000;
 
@@ -32,19 +33,21 @@ export function createMcpServer(): McpServer {
       }
 
       try {
-        const llmOptions = config.openrouterApiKey
-          ? {
-              apiUrl: "https://openrouter.ai/api",
-              apiKey: config.openrouterApiKey,
-              model: config.openrouterModel,
+        const result = config.qwenMode === "cli"
+          ? await queryQwenCode(query, searchLocalKnowledgeContext(query), {
+              command: config.qwenCodeCommand,
               timeoutMs: config.qwenTimeoutMs,
-            }
-          : {
-              apiUrl: config.qwenApiUrl,
+              cwd: config.qwenCodeCwd,
+              authType: config.qwenCodeAuthType,
+            })
+          : await queryQwen(query, {
+              apiUrl: config.openrouterApiKey
+                ? "https://openrouter.ai/api"
+                : config.qwenApiUrl,
+              apiKey: config.openrouterApiKey || undefined,
+              model: config.openrouterApiKey ? config.openrouterModel : undefined,
               timeoutMs: config.qwenTimeoutMs,
-            };
-
-        const result = await queryQwen(query, llmOptions);
+            });
 
         return {
           content: [{
@@ -90,6 +93,8 @@ function shouldUseLocalFallback(error: unknown): boolean {
   return (
     message.includes("fetch failed") ||
     message.includes("ECONNREFUSED") ||
-    message.includes("ENOTFOUND")
+    message.includes("ENOTFOUND") ||
+    message.includes("Qwen Code returned empty output") ||
+    message.includes("Qwen Code output is missing a final result")
   );
 }
