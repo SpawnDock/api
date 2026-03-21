@@ -9,6 +9,7 @@ export const config = {
   openrouterApiKey: process.env.OPENROUTER_KEY || "",
   openrouterModel: process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini",
   publicOrigin: process.env.PUBLIC_ORIGIN || "http://localhost:3000",
+  tmaLocalPort: parseInt(process.env.TMA_LOCAL_PORT || "3001", 10),
   stateFile: process.env.STATE_FILE || ".spawndock/state.json",
   tunnelPath: process.env.TUNNEL_PATH || "/tunnel/connect",
   previewPrefix: process.env.PREVIEW_PREFIX || "/preview",

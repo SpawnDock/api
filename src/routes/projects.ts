@@ -66,6 +66,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
       launchUrl: buildLaunchUrl(config.publicOrigin, project.slug, config.previewPrefix),
       tunnelWsUrl: `${config.publicOrigin.replace(/^http/, "ws")}${config.tunnelPath}?token=${result.deviceCredential.secret}`,
       controlPlaneUrl: config.publicOrigin,
+      localPort: config.tmaLocalPort,
     });
   };
 
