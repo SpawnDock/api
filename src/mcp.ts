@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { queryQwen } from "./qwen/client.js";
 import { config } from "./config.js";
+import { searchLocalKnowledge } from "./local-search.js";
 
 const MAX_QUERY_LENGTH = 2000;
 
@@ -52,6 +53,17 @@ export function createMcpServer(): McpServer {
           }],
         };
       } catch (err: any) {
+        if (shouldUseLocalFallback(err)) {
+          const fallback = searchLocalKnowledge(query);
+
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify(fallback, null, 2),
+            }],
+          };
+        }
+
         const message = err.message.includes("timeout")
           ? "Search timeout"
           : err.message.includes("Qwen API")
@@ -70,4 +82,14 @@ export function createMcpServer(): McpServer {
   );
 
   return server;
+}
+
+function shouldUseLocalFallback(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+
+  return (
+    message.includes("fetch failed") ||
+    message.includes("ECONNREFUSED") ||
+    message.includes("ENOTFOUND")
+  );
 }

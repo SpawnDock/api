@@ -5,8 +5,16 @@ const { mockQueryQwen } = vi.hoisted(() => ({
   mockQueryQwen: vi.fn(),
 }));
 
+const { mockSearchLocalKnowledge } = vi.hoisted(() => ({
+  mockSearchLocalKnowledge: vi.fn(),
+}));
+
 vi.mock("../qwen/client.js", () => ({
   queryQwen: mockQueryQwen,
+}));
+
+vi.mock("../local-search.js", () => ({
+  searchLocalKnowledge: mockSearchLocalKnowledge,
 }));
 
 import { createMcpServer } from "../mcp.js";
@@ -27,6 +35,10 @@ async function createConnectedClient() {
 describe("MCP search tool", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearchLocalKnowledge.mockReturnValue({
+      answer: "Local knowledge base fallback results:\n- guides/testing-tma.md (Testing): Use Playwright",
+      sources: [{ file: "guides/testing-tma.md", section: "Testing" }],
+    });
   });
 
   it("server is defined with correct name", () => {
@@ -104,5 +116,18 @@ describe("MCP search tool", () => {
     const content = result.content as ContentItem[];
     const parsed = JSON.parse(content[0].text);
     expect(parsed.error).toBe("Search timeout");
+  });
+
+  it("falls back to local knowledge search when upstream fetch fails", async () => {
+    mockQueryQwen.mockRejectedValueOnce(new Error("fetch failed"));
+
+    const client = await createConnectedClient();
+    const result = await client.callTool({ name: "search", arguments: { query: "telegram mini app testing" } });
+
+    expect(result.isError).toBeFalsy();
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
+    expect(parsed.answer).toContain("Local knowledge base fallback results");
+    expect(parsed.sources[0].file).toBe("guides/testing-tma.md");
   });
 });
