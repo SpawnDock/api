@@ -31,6 +31,8 @@ scoop install opentofu
 | **Hetzner API Token** | [console.hetzner.cloud](https://console.hetzner.cloud) → Project → Security → API Tokens → Generate |
 | **HuggingFace Token** | [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) → New token (Read) |
 | **Telegram Bot Token** | [@BotFather](https://t.me/BotFather) → /newbot → скопировать токен |
+| **Telegram Bot Username** | Username бота, например `rustgpt_bot` |
+| **Telegram Mini App Short Name** | Short name Mini App из BotFather, например `test` |
 
 ### 3. Убедись что есть SSH-ключ
 
@@ -58,6 +60,8 @@ hcloud_token        = "ВСТАВЬ_HETZNER_API_TOKEN"
 hf_token            = "hf_ВСТАВЬ_HUGGINGFACE_TOKEN"
 ssh_public_key_path = "~/.ssh/id_ed25519.pub"
 telegram_bot_token  = "123456:ABC-ВСТАВЬ_TELEGRAM_BOT_TOKEN"
+telegram_bot_username = "rustgpt_bot"
+telegram_mini_app_short_name = "test"
 public_origin       = "http://PLACEHOLDER:3000"
 ```
 
@@ -241,7 +245,7 @@ docker compose -f docker-compose.prod.yml logs
 ### Бот не отвечает
 
 ```bash
-# Проверь что TELEGRAM_BOT_TOKEN правильный
+# Проверь что TELEGRAM_* переменные и short name на месте
 ssh root@IP "grep TELEGRAM /opt/mcp/.env"
 
 # Проверь логи бота
@@ -270,6 +274,8 @@ curl -N http://IP:3000/sse
 | `RATE_LIMIT_RPS` | Лимит запросов в секунду | `10` |
 | `PUBLIC_ORIGIN` | Публичный URL сервера | `http://localhost:3000` |
 | `TELEGRAM_BOT_TOKEN` | Токен Telegram бота | — |
+| `TELEGRAM_BOT_USERNAME` | Username бота для deep link | — |
+| `TELEGRAM_MINI_APP_SHORT_NAME` | Short name Mini App для deep link | — |
 | `STATE_FILE` | Путь к файлу состояния | `.spawndock/state.json` |
 | `TUNNEL_PATH` | Путь WebSocket tunnel | `/tunnel/connect` |
 | `PREVIEW_PREFIX` | Префикс preview URL | `/preview` |

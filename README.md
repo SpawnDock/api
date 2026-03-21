@@ -44,7 +44,16 @@ PORT=3000
 RATE_LIMIT_RPS=10
 QWEN_API_URL=http://localhost:8080
 QWEN_TIMEOUT_MS=60000
+PUBLIC_ORIGIN=http://localhost:3000
+
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_BOT_USERNAME=rustgpt_bot
+TELEGRAM_MINI_APP_SHORT_NAME=test
+CONTROL_PLANE_URL=http://localhost:3000
+BOT_POLL_TIMEOUT=25
 ```
+
+`TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/test?startapp=<slug>`.
 
 ## Запуск (разработка)
 
@@ -57,6 +66,12 @@ npm start
 
 ```bash
 npm run dev
+```
+
+Для локального polling-бота:
+
+```bash
+npm run bot:dev
 ```
 
 ## Запуск (продакшен, Docker)

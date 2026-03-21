@@ -34,6 +34,16 @@ variable "telegram_bot_token" {
   sensitive   = true
 }
 
+variable "telegram_bot_username" {
+  description = "Telegram bot username used for Mini App deep links"
+  type        = string
+}
+
+variable "telegram_mini_app_short_name" {
+  description = "Telegram Mini App short name configured in BotFather"
+  type        = string
+}
+
 variable "public_origin" {
   description = "Public origin URL for the server"
   type        = string

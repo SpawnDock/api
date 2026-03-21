@@ -1,6 +1,6 @@
 // src/__tests__/bot-commands.test.ts
 import { describe, it, expect } from "vitest";
-import { parseCommand } from "../bot/commands.js";
+import { createdMessage, launchMessage, parseCommand } from "../bot/commands.js";
 
 describe("parseCommand", () => {
   it("parses /start", () => {
@@ -23,5 +23,37 @@ describe("parseCommand", () => {
   });
   it("returns unknown for random text", () => {
     expect(parseCommand("hello").tag).toBe("unknown");
+  });
+});
+
+describe("bot messages", () => {
+  it("includes TMA and preview links in createdMessage", () => {
+    const message = createdMessage(
+      "demo-app",
+      "npx @spawn-dock/create --token pair_demo demo-app",
+      "https://example.com/tma?tgWebAppStartParam=demo-app",
+      "https://example.com/preview/demo-app",
+      "https://t.me/rustgpt_bot/test?startapp=demo-app",
+    );
+
+    expect(message).toContain("TMA URL:");
+    expect(message).toContain("https://example.com/tma?tgWebAppStartParam=demo-app");
+    expect(message).toContain("Telegram Link:");
+    expect(message).toContain("https://t.me/rustgpt_bot/test?startapp=demo-app");
+    expect(message).toContain("Preview URL:");
+    expect(message).toContain("https://example.com/preview/demo-app");
+  });
+
+  it("includes TMA and preview links in launchMessage", () => {
+    const message = launchMessage(
+      "demo-app",
+      "https://example.com/tma?tgWebAppStartParam=demo-app",
+      "https://example.com/preview/demo-app",
+      "https://t.me/rustgpt_bot/test?startapp=demo-app",
+    );
+
+    expect(message).toContain("TMA URL:");
+    expect(message).toContain("Telegram Link:");
+    expect(message).toContain("Preview URL:");
   });
 });

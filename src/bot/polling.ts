@@ -2,6 +2,7 @@
 import { readBotConfig } from "./config.js";
 import { getUpdates, sendMessage, deleteWebhook, setMyCommands, type TelegramUpdate } from "./telegram.js";
 import { parseCommand, welcomeMessage, unknownMessage, createdMessage, launchMessage } from "./commands.js";
+import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "./links.js";
 
 async function createProjectViaApi(controlPlaneUrl: string, ownerTelegramId: number, title: string) {
   const res = await fetch(`${controlPlaneUrl}/api/projects`, {
@@ -41,17 +42,32 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     }
     const slug = data.project.slug;
     const token = data.pairingToken.token;
-    const launchUrl = data.launchUrl;
+    const previewUrl = data.launchUrl;
+    const tmaUrl = buildGatewayMiniAppUrl(previewUrl, slug);
+    const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, slug);
     const bootstrapCmd = `npx @spawn-dock/create --token ${token} --control-plane-url ${cfg.controlPlaneUrl} ${slug}`;
     // NOTE: Do NOT auto-claim the token here. The CLI bootstrap will claim it
     // and receive the deviceSecret + mcpApiKey. The bot just shows the pairing token.
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(slug, bootstrapCmd, token, launchUrl), launchUrl);
+    await sendMessage(
+      cfg.telegramBotToken,
+      msg.chat.id,
+      createdMessage(slug, bootstrapCmd, tmaUrl, previewUrl, telegramMiniAppUrl),
+      { tmaUrl, previewUrl, telegramMiniAppUrl },
+    );
     return;
   }
 
   if (cmd.tag === "launch") {
     const data = await getLaunchInfo(cfg.controlPlaneUrl, cmd.slug);
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, launchMessage(cmd.slug, data.launchUrl), data.launchUrl);
+    const previewUrl = data.launchUrl;
+    const tmaUrl = buildGatewayMiniAppUrl(previewUrl, cmd.slug);
+    const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, cmd.slug);
+    await sendMessage(
+      cfg.telegramBotToken,
+      msg.chat.id,
+      launchMessage(cmd.slug, tmaUrl, previewUrl, telegramMiniAppUrl),
+      { tmaUrl, previewUrl, telegramMiniAppUrl },
+    );
     return;
   }
 

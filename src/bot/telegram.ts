@@ -12,6 +12,16 @@ export interface TelegramUpdate {
 const apiUrl = (token: string, method: string) =>
   `https://api.telegram.org/bot${token}/${method}`;
 
+type UrlButton = { text: string; url: string };
+type WebAppButton = { text: string; web_app: { url: string } };
+type InlineKeyboardRow = Array<UrlButton | WebAppButton>;
+
+export interface MessageLinks {
+  previewUrl?: string;
+  tmaUrl?: string;
+  telegramMiniAppUrl?: string;
+}
+
 export async function getUpdates(token: string, offset: number, timeout: number): Promise<TelegramUpdate[]> {
   const res = await fetch(apiUrl(token, "getUpdates"), {
     method: "POST",
@@ -41,8 +51,26 @@ function isPublicUrl(url: string): boolean {
   }
 }
 
-export async function sendMessage(token: string, chatId: number, html: string, launchUrl?: string): Promise<void> {
-  const buttonUrl = launchUrl && isPublicUrl(launchUrl) ? launchUrl : undefined;
+export async function sendMessage(token: string, chatId: number, html: string, links: MessageLinks = {}): Promise<void> {
+  const tmaUrl = links.tmaUrl && isPublicUrl(links.tmaUrl) ? links.tmaUrl : undefined;
+  const previewUrl = links.previewUrl && isPublicUrl(links.previewUrl) ? links.previewUrl : undefined;
+  const telegramMiniAppUrl = links.telegramMiniAppUrl && isPublicUrl(links.telegramMiniAppUrl)
+    ? links.telegramMiniAppUrl
+    : undefined;
+  const inlineKeyboard: InlineKeyboardRow[] = [];
+
+  if (tmaUrl) {
+    inlineKeyboard.push([{ text: "Open TMA", web_app: { url: tmaUrl } }]);
+  }
+
+  if (previewUrl) {
+    inlineKeyboard.push([{ text: "Open Preview", url: previewUrl }]);
+  }
+
+  if (telegramMiniAppUrl) {
+    inlineKeyboard.push([{ text: "Open Telegram Link", url: telegramMiniAppUrl }]);
+  }
+
   const res = await fetch(apiUrl(token, "sendMessage"), {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -51,7 +79,7 @@ export async function sendMessage(token: string, chatId: number, html: string, l
       text: html,
       parse_mode: "HTML",
       link_preview_options: { is_disabled: true },
-      reply_markup: buttonUrl ? { inline_keyboard: [[{ text: "Open Preview", url: buttonUrl }]] } : undefined,
+      reply_markup: inlineKeyboard.length > 0 ? { inline_keyboard: inlineKeyboard } : undefined,
     }),
   });
   if (!res.ok) {
@@ -76,7 +104,7 @@ export async function setMyCommands(token: string): Promise<void> {
     body: JSON.stringify({
       commands: [
         { command: "new", description: "Создать TMA и получить bootstrap-команду" },
-        { command: "launch", description: "Получить текущий preview URL проекта" },
+        { command: "launch", description: "Получить TMA и preview ссылки проекта" },
         { command: "help", description: "Показать справку" },
       ],
     }),
