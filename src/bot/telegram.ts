@@ -30,7 +30,17 @@ export async function getUpdates(token: string, offset: number, timeout: number)
   }));
 }
 
+function isPublicUrl(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return hostname !== "localhost" && hostname !== "127.0.0.1" && !hostname.startsWith("192.168.");
+  } catch {
+    return false;
+  }
+}
+
 export async function sendMessage(token: string, chatId: number, html: string, launchUrl?: string): Promise<void> {
+  const buttonUrl = launchUrl && isPublicUrl(launchUrl) ? launchUrl : undefined;
   const res = await fetch(apiUrl(token, "sendMessage"), {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -38,11 +48,14 @@ export async function sendMessage(token: string, chatId: number, html: string, l
       chat_id: chatId,
       text: html,
       parse_mode: "HTML",
-      disable_web_page_preview: true,
-      reply_markup: launchUrl ? { inline_keyboard: [[{ text: "Open Preview", url: launchUrl }]] } : undefined,
+      link_preview_options: { is_disabled: true },
+      reply_markup: buttonUrl ? { inline_keyboard: [[{ text: "Open Preview", url: buttonUrl }]] } : undefined,
     }),
   });
-  if (!res.ok) throw new Error(`sendMessage: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`sendMessage: ${res.status} ${body}`);
+  }
 }
 
 export async function deleteWebhook(token: string): Promise<void> {
