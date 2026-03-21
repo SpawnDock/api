@@ -5,18 +5,23 @@ import { parseQwenResponse, type SearchResult } from "./parser.js";
 export interface QwenOptions {
   apiUrl: string;
   timeoutMs: number;
+  apiKey?: string;
+  model?: string;
 }
 
 export async function queryQwen(query: string, options: QwenOptions): Promise<SearchResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
 
+  const resolvedApiKey = options.apiKey ?? config.hfToken;
+  const resolvedModel = options.model ?? config.qwenModel;
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
 
-  if (config.hfToken) {
-    headers["Authorization"] = `Bearer ${config.hfToken}`;
+  if (resolvedApiKey) {
+    headers["Authorization"] = `Bearer ${resolvedApiKey}`;
   }
 
   try {
@@ -24,7 +29,7 @@ export async function queryQwen(query: string, options: QwenOptions): Promise<Se
       method: "POST",
       headers,
       body: JSON.stringify({
-        model: config.qwenModel,
+        model: resolvedModel,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: query },

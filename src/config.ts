@@ -6,6 +6,8 @@ export const config = {
   qwenTimeoutMs: parseInt(process.env.QWEN_TIMEOUT_MS || "60000", 10),
   hfToken: process.env.HF_TOKEN || "",
   qwenModel: process.env.QWEN_MODEL || "qwen3-coder",
+  openrouterApiKey: process.env.OPENROUTER_KEY || "",
+  openrouterModel: process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini",
   publicOrigin: process.env.PUBLIC_ORIGIN || "http://localhost:3000",
   stateFile: process.env.STATE_FILE || ".spawndock/state.json",
   tunnelPath: process.env.TUNNEL_PATH || "/tunnel/connect",

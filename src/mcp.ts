@@ -31,10 +31,19 @@ export function createMcpServer(): McpServer {
       }
 
       try {
-        const result = await queryQwen(query, {
-          apiUrl: config.qwenApiUrl,
-          timeoutMs: config.qwenTimeoutMs,
-        });
+        const llmOptions = config.openrouterApiKey
+          ? {
+              apiUrl: "https://openrouter.ai/api",
+              apiKey: config.openrouterApiKey,
+              model: config.openrouterModel,
+              timeoutMs: config.qwenTimeoutMs,
+            }
+          : {
+              apiUrl: config.qwenApiUrl,
+              timeoutMs: config.qwenTimeoutMs,
+            };
+
+        const result = await queryQwen(query, llmOptions);
 
         return {
           content: [{
