@@ -69,7 +69,7 @@ export function createProject(
     token: makeId("pair"),
     projectId,
     createdAt: now,
-    expiresAt: addMinutes(now, 10),
+    expiresAt: addMinutes(now, 60),
     claimedAt: null,
     claimedDeviceId: null,
   };

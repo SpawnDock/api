@@ -42,16 +42,13 @@ export function createdMessage(slug: string, bootstrapCmd: string, pairingToken:
   return [
     `Проект <b>${esc(slug)}</b> создан.`,
     "",
-    "Запусти bootstrap-команду локально:",
+    "Запусти bootstrap-команду локально (токен действует 60 минут):",
     `<code>${esc(bootstrapCmd)}</code>`,
     "",
-    "После bootstrap выполни в проекте:",
+    "После bootstrap запусти:",
     "<code>npm run dev</code>",
     "",
-    `Pairing token: <code>${esc(pairingToken)}</code>`,
     `Preview URL: <code>${esc(launchUrl)}</code>`,
-    "",
-    "MCP API Key будет выдан при claim через CLI.",
   ].join("\n");
 }
 
