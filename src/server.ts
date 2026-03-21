@@ -7,6 +7,7 @@ import { createMcpServer } from "./mcp.js";
 import { config } from "./config.js";
 import { projectRoutes } from "./routes/projects.js";
 import { previewRoutes } from "./routes/preview.js";
+import { tmaRoutes } from "./routes/tma.js";
 import type { Runtime } from "./types.js";
 
 export function createApp(runtime: Runtime) {
@@ -35,15 +36,15 @@ export function createApp(runtime: Runtime) {
     return next();
   });
   app.use(projectRoutes(runtime, config.stateFile));
+  app.use(tmaRoutes());
 
   // Preview proxy — MUST be mounted WITHOUT express.json() to read raw body stream
   app.use(previewRoutes(runtime));
 
   // SSE endpoint for MCP clients
   const transports: Record<string, SSEServerTransport> = {};
-
-  app.get("/sse", async (req, res) => {
-    const transport = new SSEServerTransport("/messages", res);
+  const handleSse = (messagePath: string) => async (req: express.Request, res: express.Response) => {
+    const transport = new SSEServerTransport(messagePath, res);
     const sessionId = transport.sessionId;
     transports[sessionId] = transport;
 
@@ -53,9 +54,8 @@ export function createApp(runtime: Runtime) {
     res.on("close", () => {
       delete transports[sessionId];
     });
-  });
-
-  app.post("/messages", async (req, res) => {
+  };
+  const handleMessages = async (req: express.Request, res: express.Response) => {
     const sessionId = req.query.sessionId as string;
     const transport = transports[sessionId];
     if (!transport) {
@@ -63,7 +63,15 @@ export function createApp(runtime: Runtime) {
       return;
     }
     await transport.handlePostMessage(req, res);
+  };
+
+  app.get("/mcp/health", (_req, res) => {
+    res.json({ status: "ok" });
   });
+  app.get("/mcp/sse", handleSse("/mcp/messages"));
+  app.post("/mcp/messages", handleMessages);
+  app.get("/sse", handleSse("/messages"));
+  app.post("/messages", handleMessages);
 
   return app;
 }
