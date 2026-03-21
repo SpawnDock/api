@@ -33,10 +33,26 @@ describe("Express server", () => {
     expect(res.body.status).toBe("ok");
   });
 
+  it("GET /mcp/health returns 200 with status ok", async () => {
+    const app = createApp(mockRuntime);
+    const res = await request(app).get("/mcp/health");
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("ok");
+  });
+
   it("POST /messages with unknown session returns 400", async () => {
     const app = createApp(mockRuntime);
     const res = await request(app)
       .post("/messages?sessionId=nonexistent")
+      .send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Unknown session");
+  });
+
+  it("POST /mcp/messages with unknown session returns 400", async () => {
+    const app = createApp(mockRuntime);
+    const res = await request(app)
+      .post("/mcp/messages?sessionId=nonexistent")
       .send({});
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Unknown session");
@@ -66,5 +82,23 @@ describe("Express server", () => {
     expect(claimed.body.deviceSecret).toBeTruthy();
     expect(claimed.body.controlPlaneUrl).toBeTruthy();
     expect(claimed.body.launchUrl).toBeTruthy();
+  });
+
+  it("GET /tma redirects to preview preserving query string", async () => {
+    const app = createApp(mockRuntime);
+    const res = await request(app)
+      .get("/tma?tgWebAppStartParam=demo-app&foo=bar")
+      .redirects(0);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe("http://localhost:3000/preview/demo-app?tgWebAppStartParam=demo-app&foo=bar");
+  });
+
+  it("GET /tma returns 400 when project slug is missing", async () => {
+    const app = createApp(mockRuntime);
+    const res = await request(app).get("/tma");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("missing_project");
   });
 });

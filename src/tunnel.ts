@@ -6,6 +6,19 @@ import { connectTunnelSession, disconnectTunnelSession, heartbeatTunnelSession }
 import { saveState } from "./store.js";
 import { config } from "./config.js";
 
+const HOP_BY_HOP_HEADERS = new Set([
+  "connection",
+  "content-length",
+  "host",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
 export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePath: string): void {
   const wss = new WebSocketServer({ noServer: true });
 
@@ -114,6 +127,9 @@ function handleTunnelConnection(
 
       const expressRes = pending.response;
       for (const [name, value] of resp.headers) {
+        if (HOP_BY_HOP_HEADERS.has(name.toLowerCase())) {
+          continue;
+        }
         expressRes.setHeader(name, value);
       }
       if (resp.body) {

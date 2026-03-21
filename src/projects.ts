@@ -37,6 +37,16 @@ export function buildLaunchUrl(publicOrigin: string, slug: string, previewPrefix
   return `${origin}${prefix.replace(/\/$/, "")}/${slug}`;
 }
 
+export function resolveMiniAppProjectSlug(values: ReadonlyArray<string | null | undefined>): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+
+  return null;
+}
+
 export function createProject(
   state: StoreState,
   input: { title: string; slug?: string; templateId?: string; ownerTelegramId?: number | null }

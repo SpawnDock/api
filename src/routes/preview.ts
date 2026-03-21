@@ -2,14 +2,20 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import type { Runtime } from "../types.js";
-import { findProjectBySlug, buildLaunchUrl } from "../projects.js";
+import { findProjectBySlug, buildLaunchUrl, parsePreviewRoute } from "../projects.js";
 import { config } from "../config.js";
 
 export function previewRoutes(runtime: Runtime): Router {
   const router = Router();
 
-  router.use("/preview/:slug", (req, res) => {
-    const slug = req.params.slug;
+  router.use((req, res, next) => {
+    const route = parsePreviewRoute(req.path, config.previewPrefix);
+    if (route === null) {
+      next();
+      return;
+    }
+
+    const slug = route.slug;
     const project = findProjectBySlug(runtime.state, slug);
     if (!project) {
       res.status(404).json({ error: "project_not_found" });
@@ -26,7 +32,8 @@ export function previewRoutes(runtime: Runtime): Router {
     }
 
     const requestId = randomUUID();
-    const previewPath = req.originalUrl.slice(`/preview/${slug}`.length) || "/";
+    const search = new URL(req.originalUrl, config.publicOrigin).search;
+    const previewPath = search.length > 0 ? `${route.path}${search}` : route.path;
 
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -50,7 +57,7 @@ export function previewRoutes(runtime: Runtime): Router {
         request: {
           requestId,
           method: req.method,
-          path: previewPath + (req.url?.includes("?") ? "?" + req.url.split("?")[1] : ""),
+          path: previewPath,
           headers,
           ...(body.length > 0 ? { body: { encoding: "base64" as const, value: body.toString("base64") } } : {}),
         },

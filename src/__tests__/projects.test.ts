@@ -1,6 +1,14 @@
 // src/__tests__/projects.test.ts
 import { describe, it, expect } from "vitest";
-import { normalizeSlug, createProject, claimPairingToken, parsePreviewRoute, buildLaunchUrl, uniqueSlug } from "../projects.js";
+import {
+  normalizeSlug,
+  createProject,
+  claimPairingToken,
+  parsePreviewRoute,
+  buildLaunchUrl,
+  resolveMiniAppProjectSlug,
+  uniqueSlug,
+} from "../projects.js";
 import { emptyState } from "../store.js";
 
 describe("normalizeSlug", () => {
@@ -85,5 +93,19 @@ describe("parsePreviewRoute", () => {
   });
   it("returns null for non-preview paths", () => {
     expect(parsePreviewRoute("/api/projects")).toBeNull();
+  });
+});
+
+describe("resolveMiniAppProjectSlug", () => {
+  it("uses tgWebAppStartParam first", () => {
+    expect(resolveMiniAppProjectSlug(["demo-app", "fallback-app", "legacy-app"])).toBe("demo-app");
+  });
+
+  it("skips empty values", () => {
+    expect(resolveMiniAppProjectSlug([null, "   ", "fallback-app"])).toBe("fallback-app");
+  });
+
+  it("returns null when no slug is present", () => {
+    expect(resolveMiniAppProjectSlug([null, undefined, ""])).toBeNull();
   });
 });
