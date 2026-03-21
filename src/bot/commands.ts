@@ -22,6 +22,15 @@ export function parseCommand(input: string): BotCommand {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escAttr = (s: string) => s
+  .replace(/&/g, "&amp;")
+  .replace(/"/g, "&quot;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;");
+
+function renderLink(url: string): string {
+  return `<a href="${escAttr(url)}">${esc(url)}</a>`;
+}
 
 export function welcomeMessage(): string {
   return [
@@ -29,7 +38,7 @@ export function welcomeMessage(): string {
     "",
     "Команды:",
     "/new &lt;название проекта&gt; — создать TMA и получить bootstrap-команду",
-    "/launch &lt;slug&gt; — получить текущий preview URL проекта",
+    "/launch &lt;slug&gt; — получить TMA и preview ссылки проекта",
     "/help — показать справку",
   ].join("\n");
 }
@@ -38,7 +47,13 @@ export function unknownMessage(): string {
   return "Не понял команду.\n\nИспользуй /new &lt;название проекта&gt; или /help.";
 }
 
-export function createdMessage(slug: string, bootstrapCmd: string, pairingToken: string, launchUrl: string): string {
+export function createdMessage(
+  slug: string,
+  bootstrapCmd: string,
+  tmaUrl: string,
+  previewUrl: string,
+  telegramMiniAppUrl: string,
+): string {
   return [
     `Проект <b>${esc(slug)}</b> создан.`,
     "",
@@ -48,15 +63,19 @@ export function createdMessage(slug: string, bootstrapCmd: string, pairingToken:
     "После bootstrap запусти:",
     "<code>npm run dev</code>",
     "",
-    `Preview URL: <code>${esc(launchUrl)}</code>`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
+    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    `Preview URL: ${renderLink(previewUrl)}`,
   ].join("\n");
 }
 
-export function launchMessage(slug: string, launchUrl: string): string {
+export function launchMessage(slug: string, tmaUrl: string, previewUrl: string, telegramMiniAppUrl: string): string {
   return [
     `Проект <b>${esc(slug)}</b>.`,
     "",
-    `Текущий preview URL: <code>${esc(launchUrl)}</code>`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
+    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    `Preview URL: ${renderLink(previewUrl)}`,
     "",
     "Если preview офлайн, подними локально проект командой <code>npm run dev</code>.",
   ].join("\n");

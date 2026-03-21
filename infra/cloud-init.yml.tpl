@@ -29,6 +29,8 @@ runcmd:
       'RATE_LIMIT_RPS=10' \
       'PUBLIC_ORIGIN=${public_origin}' \
       'TELEGRAM_BOT_TOKEN=${telegram_bot_token}' \
+      'TELEGRAM_BOT_USERNAME=${telegram_bot_username}' \
+      'TELEGRAM_MINI_APP_SHORT_NAME=${telegram_mini_app_short_name}' \
       'STATE_FILE=/opt/mcp/.spawndock/state.json' \
       > /opt/mcp/.env
   - chmod 0600 /opt/mcp/.env

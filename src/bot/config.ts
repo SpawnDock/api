@@ -1,16 +1,33 @@
 // src/bot/config.ts
 export interface BotConfig {
   telegramBotToken: string;
+  telegramBotUsername: string;
+  telegramMiniAppShortName: string;
   controlPlaneUrl: string;
   pollingTimeout: number;
 }
 
 export function readBotConfig(): BotConfig {
-  const token = process.env.TELEGRAM_BOT_TOKEN || process.env.TG_BOT_KEY;
-  if (!token) throw new Error("TELEGRAM_BOT_TOKEN or TG_BOT_KEY is required");
+  const token = readRequiredEnv("TELEGRAM_BOT_TOKEN", "TG_BOT_KEY");
+  const botUsername = readRequiredEnv("TELEGRAM_BOT_USERNAME");
+  const miniAppShortName = readRequiredEnv("TELEGRAM_MINI_APP_SHORT_NAME");
+
   return {
     telegramBotToken: token,
+    telegramBotUsername: botUsername,
+    telegramMiniAppShortName: miniAppShortName,
     controlPlaneUrl: process.env.CONTROL_PLANE_URL || "http://localhost:3000",
     pollingTimeout: parseInt(process.env.BOT_POLL_TIMEOUT || "25", 10),
   };
+}
+
+function readRequiredEnv(...names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) {
+      return value;
+    }
+  }
+
+  throw new Error(`${names.join(" or ")} is required`);
 }
