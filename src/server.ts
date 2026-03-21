@@ -13,15 +13,27 @@ import type { Runtime } from "./types.js";
 export function createApp(runtime: Runtime): Application {
   const app = express();
   const jsonBodyParser = express.json();
-
-  app.use(cors());
-
-  app.use(rateLimit({
+  const controlPlaneRateLimit = rateLimit({
     windowMs: 1000,
     max: config.rateLimitRps,
     standardHeaders: true,
     legacyHeaders: false,
-  }));
+  });
+
+  app.use(cors());
+  app.use((req, res, next) => {
+    if (
+      req.path.startsWith("/api/") ||
+      req.path === "/v1/bootstrap/claim" ||
+      req.path.startsWith("/mcp/") ||
+      req.path === "/sse" ||
+      req.path === "/messages"
+    ) {
+      return controlPlaneRateLimit(req, res, next);
+    }
+
+    return next();
+  });
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });

@@ -101,4 +101,34 @@ describe("Express server", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("missing_project");
   });
+
+  it("does not rate-limit preview requests", async () => {
+    const runtime: Runtime = {
+      state: {
+        projects: [
+          {
+            id: "project_1",
+            slug: "demo-app",
+            title: "Demo App",
+            templateId: "nextjs-template",
+            ownerTelegramId: null,
+            createdAt: new Date().toISOString(),
+            status: "active",
+          },
+        ],
+        pairingTokens: [],
+        deviceCredentials: [],
+        tunnelSessions: [],
+      },
+      connectionsBySlug: new Map(),
+      pendingResponses: new Map(),
+    };
+    const app = createApp(runtime);
+
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, () => request(app).get("/preview/demo-app")),
+    );
+
+    expect(responses.every((response) => response.status !== 429)).toBe(true);
+  });
 });

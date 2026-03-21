@@ -1163,7 +1163,7 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     const slug = data.project.slug;
     const token = data.pairingToken.token;
     const launchUrl = data.launchUrl;
-    const bootstrapCmd = `npx @spawn-dock/create-spawn-dock --token ${token} --control-plane-url ${cfg.controlPlaneUrl} ${slug}`;
+    const bootstrapCmd = `npx @spawn-dock/create --token ${token} --control-plane-url ${cfg.controlPlaneUrl} ${slug}`;
     // NOTE: Do NOT auto-claim the token here. The CLI bootstrap will claim it
     // and receive the deviceSecret + mcpApiKey. The bot just shows the pairing token.
     await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(slug, bootstrapCmd, token, launchUrl), launchUrl);
