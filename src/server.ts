@@ -1,5 +1,5 @@
 // src/server.ts
-import express from "express";
+import express, { type Application } from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
@@ -10,7 +10,7 @@ import { previewRoutes } from "./routes/preview.js";
 import { tmaRoutes } from "./routes/tma.js";
 import type { Runtime } from "./types.js";
 
-export function createApp(runtime: Runtime) {
+export function createApp(runtime: Runtime): Application {
   const app = express();
   const jsonBodyParser = express.json();
 
