@@ -19,13 +19,9 @@ async function getLaunchInfo(controlPlaneUrl: string, slug: string) {
   return (await res.json()) as any;
 }
 
-const STALE_MESSAGE_TTL_SECONDS = 5 * 60;
-
 async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: TelegramUpdate): Promise<void> {
   const msg = update.message;
   if (!msg?.text || !msg.from) return;
-
-  if (msg.date && Date.now() / 1000 - msg.date > STALE_MESSAGE_TTL_SECONDS) return;
 
   const cmd = parseCommand(msg.text);
 
@@ -62,13 +58,26 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
   await sendMessage(cfg.telegramBotToken, msg.chat.id, unknownMessage());
 }
 
+async function getLatestOffset(token: string): Promise<number> {
+  const res = await fetch(
+    `https://api.telegram.org/bot${token}/getUpdates?limit=1&offset=-1&timeout=0`,
+  );
+  if (!res.ok) return 0;
+  const data = (await res.json()) as any;
+  const updates = data.result as any[];
+  if (!updates || updates.length === 0) return 0;
+  return updates[updates.length - 1].update_id + 1;
+}
+
 async function main(): Promise<void> {
   const cfg = readBotConfig();
   await deleteWebhook(cfg.telegramBotToken);
   await setMyCommands(cfg.telegramBotToken);
-  console.log(`SpawnDock bot polling started against ${cfg.controlPlaneUrl}`);
 
-  let offset = 0;
+  const startOffset = await getLatestOffset(cfg.telegramBotToken);
+  console.log(`SpawnDock bot polling started against ${cfg.controlPlaneUrl} (offset=${startOffset})`);
+
+  let offset = startOffset;
   while (true) {
     try {
       const updates = await getUpdates(cfg.telegramBotToken, offset > 0 ? offset + 1 : 0, cfg.pollingTimeout);
