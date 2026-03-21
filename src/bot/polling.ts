@@ -19,9 +19,13 @@ async function getLaunchInfo(controlPlaneUrl: string, slug: string) {
   return (await res.json()) as any;
 }
 
+const STALE_MESSAGE_TTL_SECONDS = 5 * 60;
+
 async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: TelegramUpdate): Promise<void> {
   const msg = update.message;
   if (!msg?.text || !msg.from) return;
+
+  if (msg.date && Date.now() / 1000 - msg.date > STALE_MESSAGE_TTL_SECONDS) return;
 
   const cmd = parseCommand(msg.text);
 
@@ -68,7 +72,9 @@ async function main(): Promise<void> {
   while (true) {
     try {
       const updates = await getUpdates(cfg.telegramBotToken, offset > 0 ? offset + 1 : 0, cfg.pollingTimeout);
+      if (updates.length > 0) console.log(`Received ${updates.length} update(s)`);
       for (const update of updates) {
+        console.log(`Update ${update.updateId}: "${update.message?.text ?? "(no text)"}" from ${update.message?.from?.id ?? "?"}`);
         try {
           await processUpdate(cfg, update);
         } catch (err: any) {

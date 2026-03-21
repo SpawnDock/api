@@ -5,6 +5,7 @@ export interface TelegramUpdate {
     chat: { id: number };
     from?: { id: number };
     text?: string;
+    date?: number;
   };
 }
 
@@ -26,6 +27,7 @@ export async function getUpdates(token: string, offset: number, timeout: number)
       chat: { id: item.message.chat.id },
       from: item.message.from?.id != null ? { id: item.message.from.id } : undefined,
       text: typeof item.message.text === "string" ? item.message.text : undefined,
+      date: typeof item.message.date === "number" ? item.message.date : undefined,
     } : undefined,
   }));
 }
@@ -62,7 +64,7 @@ export async function deleteWebhook(token: string): Promise<void> {
   const res = await fetch(apiUrl(token, "deleteWebhook"), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ drop_pending_updates: true }),
+    body: JSON.stringify({ drop_pending_updates: false }),
   });
   if (!res.ok) throw new Error(`deleteWebhook: ${res.status}`);
 }
