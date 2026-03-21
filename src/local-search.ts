@@ -60,6 +60,13 @@ export function searchLocalKnowledge(
   };
 }
 
+export function searchLocalKnowledgeContext(
+  query: string,
+  documents = loadKnowledgeDocuments(),
+): ReadonlyArray<RankedDocument> {
+  return rankDocuments(query, documents).slice(0, MAX_RESULTS);
+}
+
 export function rankDocuments(
   query: string,
   documents: ReadonlyArray<KnowledgeDocument>,
