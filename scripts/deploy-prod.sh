@@ -6,12 +6,12 @@ if [[ $# -lt 6 ]]; then
   exit 1
 fi
 
-SSH_USER="$1"
-SSH_HOST="$2"
-SSH_PASSWORD="$3"
-TELEGRAM_BOT_TOKEN="$4"
-TELEGRAM_BOT_USERNAME="$5"
-TELEGRAM_MINI_APP_SHORT_NAME="$6"
+SSH_PASSWORD="$1"
+TELEGRAM_BOT_TOKEN="$2"
+SSH_HOST="${3-spawn-dock.w3voice.net}"
+SSH_USER="${4:-ops}"
+TELEGRAM_BOT_USERNAME="${5-TMASpawnerBot}"
+TELEGRAM_MINI_APP_SHORT_NAME="${6-tma}"
 PUBLIC_ORIGIN="${7:-https://spawn-dock.w3voice.net}"
 TARGET_DIR="/srv/spawndock-api"
 BOT_SECRET="$(openssl rand -hex 24)"

@@ -39,23 +39,13 @@ jobs:
       - name: Validate required secrets
         shell: bash
         env:
-          PROD_VPS_USER: ${{ secrets.PROD_VPS_USER }}
-          PROD_VPS_HOST: ${{ secrets.PROD_VPS_HOST }}
           PROD_VPS_PASSWORD: ${{ secrets.PROD_VPS_PASSWORD }}
-          PROD_PUBLIC_ORIGIN: ${{ secrets.PROD_PUBLIC_ORIGIN }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.PROD_TELEGRAM_BOT_TOKEN }}
-          PROD_TELEGRAM_BOT_USERNAME: ${{ secrets.PROD_TELEGRAM_BOT_USERNAME }}
-          PROD_TELEGRAM_MINI_APP_SHORT_NAME: ${{ secrets.PROD_TELEGRAM_MINI_APP_SHORT_NAME }}
         run: |
           missing=()
           for name in \
-            PROD_VPS_USER \
-            PROD_VPS_HOST \
             PROD_VPS_PASSWORD \
-            PROD_PUBLIC_ORIGIN \
             PROD_TELEGRAM_BOT_TOKEN \
-            PROD_TELEGRAM_BOT_USERNAME \
-            PROD_TELEGRAM_MINI_APP_SHORT_NAME
           do
             if [[ -z "${!name}" ]]; then
               missing+=("$name")
@@ -75,19 +65,9 @@ jobs:
 
       - name: Deploy production stack
         env:
-          PROD_VPS_USER: ${{ secrets.PROD_VPS_USER }}
-          PROD_VPS_HOST: ${{ secrets.PROD_VPS_HOST }}
           PROD_VPS_PASSWORD: ${{ secrets.PROD_VPS_PASSWORD }}
-          PROD_PUBLIC_ORIGIN: ${{ secrets.PROD_PUBLIC_ORIGIN }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.PROD_TELEGRAM_BOT_TOKEN }}
-          PROD_TELEGRAM_BOT_USERNAME: ${{ secrets.PROD_TELEGRAM_BOT_USERNAME }}
-          PROD_TELEGRAM_MINI_APP_SHORT_NAME: ${{ secrets.PROD_TELEGRAM_MINI_APP_SHORT_NAME }}
         run: |
           bash ./scripts/deploy-prod.sh \
-            "$PROD_VPS_USER" \
-            "$PROD_VPS_HOST" \
             "$PROD_VPS_PASSWORD" \
-            "$PROD_TELEGRAM_BOT_TOKEN" \
-            "$PROD_TELEGRAM_BOT_USERNAME" \
-            "$PROD_TELEGRAM_MINI_APP_SHORT_NAME" \
-            "$PROD_PUBLIC_ORIGIN"
+            "$PROD_TELEGRAM_BOT_TOKEN"
