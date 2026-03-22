@@ -94,11 +94,30 @@ export function claimPairingToken(
 ): { state: StoreState; project: Project; deviceCredential: DeviceCredential; mcpApiKey: string } | { error: ClaimError } {
   const tokenRecord = state.pairingTokens.find((t) => t.token === token) ?? null;
   if (!tokenRecord) return { error: "TokenNotFound" };
-  if (tokenRecord.claimedAt) return { error: "TokenAlreadyClaimed" };
-  if (Date.parse(tokenRecord.expiresAt) <= Date.now()) return { error: "TokenExpired" };
 
   const project = state.projects.find((p) => p.id === tokenRecord.projectId) ?? null;
   if (!project) return { error: "ProjectNotFound" };
+
+  if (tokenRecord.claimedAt) {
+    const existingDevice = tokenRecord.claimedDeviceId === null
+      ? null
+      : state.deviceCredentials.find((credential) =>
+        credential.id === tokenRecord.claimedDeviceId && credential.projectId === project.id
+      ) ?? null;
+
+    if (!existingDevice || existingDevice.revokedAt) {
+      return { error: "TokenAlreadyClaimed" };
+    }
+
+    return {
+      state,
+      project,
+      deviceCredential: existingDevice,
+      mcpApiKey: existingDevice.mcpApiKey,
+    };
+  }
+
+  if (Date.parse(tokenRecord.expiresAt) <= Date.now()) return { error: "TokenExpired" };
 
   const deviceId = makeId("device");
   const deviceSecret = makeId("secret");
