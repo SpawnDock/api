@@ -87,20 +87,37 @@ npm run dev
 npm run bot:dev
 ```
 
-## Запуск (продакшен, Docker)
+## Локальная разработка в Docker (`docker-compose.yml`)
+
+Полный локальный стек с **HTTPS** (Caddy `tls internal`) для проверки сценариев, где нужен `https://` на этой машине.
 
 ```bash
+mkdir -p data/state
 npm run build
-docker compose up -d
+npm run docker:dev
+# или: docker compose up -d --build
 ```
 
-Поднимаются два контейнера:
-- `mcp-server` — Express + MCP SSE на порту 3000
-- `qwen` — Qwen Code с примонтированной `knowledge/`
+Сервисы:
 
-Qwen стартует долго (загрузка модели). Сервер ждёт готовности через healthcheck.
+- **qwen** — Qwen Code, порт **8080** на хосте (удобно для гибрида: только Qwen в Docker, `npm run dev` на хосте с `QWEN_API_URL=http://127.0.0.1:8080`).
+- **mcp-server** — API и MCP, **http://localhost:3000** и через Caddy **https://localhost** (и **https://127.0.0.1**).
+- **caddy** — **80/443**, лендинг на `/`, остальное — прокси на MCP.
 
-**Продакшен на VPS:** `docker compose -f docker-compose.prod.yml` — MCP, бот, сборка образа поиска и **Caddy** на портах **80/443**; наружу порт 3000 не пробрасывается. Скопируйте `.env` из `.env.example`, задайте `PUBLIC_HOST` и остальные переменные; подробности — [OPERATOR.md](./OPERATOR.md).
+Базовые переменные для compose лежат в **[deploy/spawndock-docker-dev.stack](./deploy/spawndock-docker-dev.stack)** (`PUBLIC_ORIGIN=https://localhost`). Секреты и `TELEGRAM_*` задавайте в **корневом `.env`** (рядом с `docker-compose.yml`) — Compose подставит их в контейнеры.
+
+**Доверие локальному HTTPS (браузер):** у Caddy внутренний CA. Экспорт корневого сертификата (один раз):
+
+```bash
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/spawndock-caddy-local.crt
+# Далее импортируйте root.crt в доверенные корневые (Chrome: Настройки → Безопасность → Управление сертификатами) или см. документацию вашей ОС.
+```
+
+**Telegram:** long polling бот в том же compose: положите токен и username в `.env`, затем `npm run docker:dev:telegram` или `docker compose --profile telegram up -d --build`. Mini App из **телефона** по-прежнему нуждается в **публичном** HTTPS (туннель, например dev-tunnel / cloudflared / ngrok); `https://localhost` с ПК после импорта CA достаточно для проверки API и ссылок на этой машине.
+
+## Запуск (продакшен, Docker)
+
+**Продакшен на VPS:** `docker compose -f docker-compose.prod.yml` — MCP, бот, образ поиска и Caddy на **80/443**; порт **3000** наружу не публикуется. См. [.env.example](./.env.example) и [OPERATOR.md](./OPERATOR.md).
 
 ## Тесты
 

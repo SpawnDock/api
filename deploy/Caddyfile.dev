@@ -1,0 +1,27 @@
+# Local HTTPS for docker-compose.yml (development).
+# Uses Caddy's internal CA (self-signed). Trust the root cert on your machine for a green lock in the browser.
+# Telegram Mini App on a phone still needs a public HTTPS URL (tunnel); https://localhost works on this machine after trust.
+
+localhost, 127.0.0.1 {
+	encode gzip zstd
+	tls internal
+
+	handle /spawndock-logo.png {
+		root * /srv/landing
+		file_server
+	}
+
+	@rootGet {
+		path /
+		method GET
+	}
+	handle @rootGet {
+		root * /srv/landing
+		rewrite * /index.html
+		file_server
+	}
+
+	handle {
+		reverse_proxy mcp-server:3000
+	}
+}

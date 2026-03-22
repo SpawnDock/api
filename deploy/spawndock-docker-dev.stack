@@ -1,0 +1,11 @@
+# Defaults for `docker compose` (docker-compose.yml). KEY=value format (same as .env).
+# Add root `.env` for secrets; Compose uses it for ${VAR} substitution.
+PORT=3000
+RATE_LIMIT_RPS=10
+QWEN_MODE=http
+QWEN_TIMEOUT_MS=60000
+PUBLIC_ORIGIN=https://localhost
+STATE_FILE=/app/.spawndock/state.json
+SPAWNDOCK_BOT_SECRET=dev-stack-change-me
+CONTROL_PLANE_URL=http://mcp-server:3000
+BOT_POLL_TIMEOUT=25

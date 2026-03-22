@@ -1,22 +1,25 @@
-services:
-  mcp-server:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    ports:
-      - "3000:3000"
-    environment:
-      - PORT=3000
-      - QWEN_API_URL=http://qwen:8080
-      - QWEN_TIMEOUT_MS=60000
-      - RATE_LIMIT_RPS=10
-    restart: unless-stopped
-    depends_on:
-      qwen:
-        condition: service_healthy
+# Local full stack: Qwen + MCP API + HTTPS (Caddy tls internal) + optional Telegram bot.
+#
+# Quick start:
+#   mkdir -p data/state
+#   docker compose up -d --build
+#   open https://localhost  (trust Caddy local CA — see README "Локальная разработка в Docker")
+#   HTTP fallback: http://localhost:3000
+#
+# With Telegram bot (polling):
+#   Put TELEGRAM_* in root `.env` (see .env.example), then:
+#   docker compose --profile telegram up -d --build
+#
+# Hot reload (edit TypeScript on host): in another terminal run `docker compose up -d qwen` only,
+# then `npm install && npm run dev` with QWEN_API_URL=http://127.0.0.1:8080 (qwen exposes 8080).
 
+name: spawndock-api-dev
+
+services:
   qwen:
     image: qwenlm/qwen3-coder
+    ports:
+      - "8080:8080"
     volumes:
       - ./knowledge:/data/knowledge
     restart: unless-stopped
@@ -26,3 +29,69 @@ services:
       timeout: 5s
       retries: 30
       start_period: 120s
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - deploy/spawndock-docker-dev.stack
+    environment:
+      QWEN_API_URL: http://qwen:8080
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_MINI_APP_SHORT_NAME: ${TELEGRAM_MINI_APP_SHORT_NAME:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - ./data/state:/app/.spawndock
+    depends_on:
+      qwen:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - ./deploy/landing:/srv/landing:ro
+      - ./bot-resource/spawndock-logo.png:/srv/landing/spawndock-logo.png:ro
+      - caddy_dev_data:/data
+      - caddy_dev_config:/config
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  bot:
+    profiles: ["telegram"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/bot/polling.js"]
+    env_file:
+      - deploy/spawndock-docker-dev.stack
+    environment:
+      CONTROL_PLANE_URL: http://mcp-server:3000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_MINI_APP_SHORT_NAME: ${TELEGRAM_MINI_APP_SHORT_NAME:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_dev_data:
+  caddy_dev_config:
