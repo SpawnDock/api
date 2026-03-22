@@ -168,6 +168,14 @@ docker compose -f docker-compose.prod.yml logs -f caddy
 docker images spawndock/qwen-search:prod
 ```
 
+**Healthchecks:** в `docker compose ps` смотрите колонку **STATUS** (`healthy` / `unhealthy` / `starting`). Если сервис **unhealthy**, сначала логи этого сервиса, затем детали проверки:
+
+```bash
+docker inspect "$(docker compose -f docker-compose.prod.yml ps -q mcp-server)" --format '{{json .State.Health}}' | python3 -m json.tool
+```
+
+(замените `mcp-server` на `caddy` или `bot`). **mcp-server** проверяется запросом к `GET /health` внутри контейнера; **bot** — доступностью `http://mcp-server:3000/health`; **caddy** — HTTP `/health` через прокси (для `PUBLIC_HOST=:80` — на порт из значения, для FQDN — с заголовком `Host`).
+
 ## 10. Связанные документы
 
 - [DEPLOY.md](./DEPLOY.md) — Hetzner / OpenTofu / cloud-init.

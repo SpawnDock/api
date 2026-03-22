@@ -35,6 +35,16 @@ services:
     depends_on:
       qwen-search:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     restart: unless-stopped
 
   bot:
@@ -46,10 +56,20 @@ services:
       - .env
     environment:
       - CONTROL_PLANE_URL=http://mcp-server:3000
-    restart: unless-stopped
     depends_on:
       mcp-server:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://mcp-server:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    restart: unless-stopped
 
   caddy:
     image: caddy:2-alpine
@@ -65,7 +85,19 @@ services:
       - caddy_config:/config
     depends_on:
       mcp-server:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          case "$$PUBLIC_HOST" in
+            :*) curl -fsS "http://127.0.0.1$$PUBLIC_HOST/health" >/dev/null ;;
+            *) curl -fsS -H "Host: $$PUBLIC_HOST" "http://127.0.0.1/health" >/dev/null ;;
+          esac
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
 volumes:
