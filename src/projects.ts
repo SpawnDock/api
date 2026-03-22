@@ -87,6 +87,24 @@ export function createProject(
 
 export type ClaimError = "TokenNotFound" | "TokenExpired" | "TokenAlreadyClaimed" | "ProjectNotFound";
 
+export function inspectPairingToken(
+  state: StoreState,
+  token: string,
+): { project: Project; pairingToken: PairingToken } | { error: ClaimError } {
+  const tokenRecord = state.pairingTokens.find((t) => t.token === token) ?? null;
+  if (!tokenRecord) return { error: "TokenNotFound" };
+
+  const project = state.projects.find((p) => p.id === tokenRecord.projectId) ?? null;
+  if (!project) return { error: "ProjectNotFound" };
+  if (tokenRecord.claimedAt) return { error: "TokenAlreadyClaimed" };
+  if (Date.parse(tokenRecord.expiresAt) <= Date.now()) return { error: "TokenExpired" };
+
+  return {
+    project,
+    pairingToken: tokenRecord,
+  };
+}
+
 export function claimPairingToken(
   state: StoreState,
   token: string,

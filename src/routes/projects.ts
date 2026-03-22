@@ -1,7 +1,7 @@
 // src/routes/projects.ts
 import { Router, type RequestHandler } from "express";
 import type { Runtime } from "../types.js";
-import { createProject, claimPairingToken, resolveOwnedProjectLaunchInfo, buildLaunchUrl } from "../projects.js";
+import { createProject, claimPairingToken, inspectPairingToken, resolveOwnedProjectLaunchInfo, buildLaunchUrl } from "../projects.js";
 import { saveState } from "../store.js";
 import { config } from "../config.js";
 
@@ -47,6 +47,34 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
   router.post("/api/projects", handleCreateProject);
   router.post("/projects", handleCreateProject);
 
+  const statusMap: Record<string, number> = {
+    TokenNotFound: 404, TokenExpired: 410, TokenAlreadyClaimed: 409, ProjectNotFound: 404,
+  };
+
+  const handleInspect: RequestHandler = (req, res) => {
+    const { token } = req.body ?? {};
+    if (!token || typeof token !== "string") {
+      res.status(400).json({ error: "token is required" });
+      return;
+    }
+
+    const result = inspectPairingToken(runtime.state, token);
+    if ("error" in result) {
+      res.status(statusMap[result.error] ?? 400).json({ error: result.error });
+      return;
+    }
+
+    res.json({
+      project: result.project,
+      projectId: result.project.id,
+      projectSlug: result.project.slug,
+      expiresAt: result.pairingToken.expiresAt,
+    });
+  };
+
+  router.post("/api/pairing/inspect", handleInspect);
+  router.post("/v1/bootstrap/inspect", handleInspect);
+
   // Claim pairing token — extracted as named function for reuse on /v1/bootstrap/claim
   const handleClaim: RequestHandler = (req, res) => {
     const { token, deviceLabel } = req.body ?? {};
@@ -57,9 +85,6 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
 
     const result = claimPairingToken(runtime.state, token, deviceLabel);
     if ("error" in result) {
-      const statusMap: Record<string, number> = {
-        TokenNotFound: 404, TokenExpired: 410, TokenAlreadyClaimed: 409, ProjectNotFound: 404,
-      };
       res.status(statusMap[result.error] ?? 400).json({ error: result.error });
       return;
     }
