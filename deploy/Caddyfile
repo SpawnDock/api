@@ -7,7 +7,7 @@
 	encode gzip zstd
 
 	handle /spawndock-logo.png {
-		root * /srv/landing
+		root * /srv/bot-resource
 		file_server
 	}
 
