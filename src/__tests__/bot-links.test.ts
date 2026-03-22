@@ -3,14 +3,14 @@ import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "../bot/links.js
 
 describe("buildTelegramMiniAppUrl", () => {
   it("builds a Telegram Mini App deep link", () => {
-    expect(buildTelegramMiniAppUrl("rustgpt_bot", "test", "demo-app")).toBe(
-      "https://t.me/rustgpt_bot/test?startapp=demo-app",
+    expect(buildTelegramMiniAppUrl("rustgpt_bot", "tma", "demo-app")).toBe(
+      "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     );
   });
 
   it("normalizes bot username and short name and encodes the slug", () => {
-    expect(buildTelegramMiniAppUrl("@rustgpt_bot", "/test/", "demo app")).toBe(
-      "https://t.me/rustgpt_bot/test?startapp=demo%20app",
+    expect(buildTelegramMiniAppUrl("@rustgpt_bot", "/tma/", "demo app")).toBe(
+      "https://t.me/rustgpt_bot/tma?startapp=demo%20app",
     );
   });
 });

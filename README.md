@@ -51,12 +51,12 @@ PUBLIC_ORIGIN=http://localhost:3000
 
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_BOT_USERNAME=rustgpt_bot
-TELEGRAM_MINI_APP_SHORT_NAME=test
+TELEGRAM_MINI_APP_SHORT_NAME=tma
 CONTROL_PLANE_URL=http://localhost:3000
 BOT_POLL_TIMEOUT=25
 ```
 
-`TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/test?startapp=<slug>`.
+`TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/tma?startapp=<slug>`.
 
 Экспериментальный режим Qwen Code backend:
 - `QWEN_MODE=cli` переключает поиск с HTTP/OpenRouter на локальный `qwen` CLI.
