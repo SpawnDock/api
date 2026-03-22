@@ -69,7 +69,7 @@ export function createProject(
     token: makeId("pair"),
     projectId,
     createdAt: now,
-    expiresAt: addMinutes(now, 60),
+    expiresAt: addMinutes(now, 30),
     claimedAt: null,
     claimedDeviceId: null,
   };
@@ -213,6 +213,27 @@ export function resolveProjectLaunchInfo(state: StoreState, slug: string, public
     project,
     session,
   };
+}
+
+export function resolveOwnedProjectLaunchInfo(
+  state: StoreState,
+  slug: string,
+  ownerTelegramId: number,
+  publicOrigin: string,
+  previewPrefix = "/preview",
+) {
+  const info = resolveProjectLaunchInfo(state, slug, publicOrigin, previewPrefix);
+  if (!info.project || info.project.ownerTelegramId !== ownerTelegramId) {
+    return {
+      slug,
+      launchUrl: buildLaunchUrl(publicOrigin, slug, previewPrefix),
+      status: "offline" as const,
+      project: null,
+      session: null,
+    };
+  }
+
+  return info;
 }
 
 export function parsePreviewRoute(pathname: string, previewPrefix = "/preview"): { slug: string; path: string } | null {

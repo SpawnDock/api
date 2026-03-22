@@ -18,6 +18,7 @@ const HOP_BY_HOP_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
 ]);
+const HEARTBEAT_TIMEOUT_MS = 30_000;
 
 export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePath: string): void {
   const wss = new WebSocketServer({ noServer: true });
@@ -52,6 +53,17 @@ function handleTunnelConnection(
 ): void {
   let sessionId: string | null = null;
   let projectSlug: string | null = null;
+  let heartbeatTimeout: NodeJS.Timeout | null = null;
+
+  const refreshHeartbeatTimeout = () => {
+    if (heartbeatTimeout) {
+      clearTimeout(heartbeatTimeout);
+    }
+
+    heartbeatTimeout = setTimeout(() => {
+      ws.close(4002, "heartbeat_timeout");
+    }, HEARTBEAT_TIMEOUT_MS);
+  };
 
   ws.on("message", (data) => {
     let msg: any;
@@ -90,6 +102,9 @@ function handleTunnelConnection(
       runtime.state = result.state;
       sessionId = result.session.id;
       projectSlug = result.project.slug;
+      refreshHeartbeatTimeout();
+
+      const previousConnection = runtime.connectionsBySlug.get(projectSlug);
 
       runtime.connectionsBySlug.set(projectSlug, {
         sessionId,
@@ -98,6 +113,10 @@ function handleTunnelConnection(
         ws,
       });
 
+      if (previousConnection && previousConnection.sessionId !== sessionId) {
+        previousConnection.ws.close(4001, "replaced");
+      }
+
       saveState(stateFilePath, runtime.state);
       return;
     }
@@ -105,6 +124,7 @@ function handleTunnelConnection(
     // Subsequent messages
     if (msg.type === "heartbeat" && sessionId) {
       runtime.state = heartbeatTunnelSession(runtime.state, sessionId);
+      refreshHeartbeatTimeout();
       return;
     }
 
@@ -144,16 +164,27 @@ function handleTunnelConnection(
   });
 
   ws.on("close", () => {
+    if (heartbeatTimeout) {
+      clearTimeout(heartbeatTimeout);
+    }
+
     if (sessionId && projectSlug) {
-      runtime.connectionsBySlug.delete(projectSlug);
+      const activeConnection = runtime.connectionsBySlug.get(projectSlug) ?? null;
+      const isClosingActiveConnection = activeConnection?.sessionId === sessionId;
+
+      if (isClosingActiveConnection) {
+        runtime.connectionsBySlug.delete(projectSlug);
+      }
       runtime.state = disconnectTunnelSession(runtime.state, sessionId);
       saveState(stateFilePath, runtime.state);
 
-      for (const [reqId, pending] of runtime.pendingResponses) {
-        if (pending.slug === projectSlug) {
-          clearTimeout(pending.timeoutId);
-          pending.response.status(503).json({ error: "tunnel_disconnected" });
-          runtime.pendingResponses.delete(reqId);
+      if (isClosingActiveConnection) {
+        for (const [reqId, pending] of runtime.pendingResponses) {
+          if (pending.slug === projectSlug) {
+            clearTimeout(pending.timeoutId);
+            pending.response.status(503).json({ error: "tunnel_disconnected" });
+            runtime.pendingResponses.delete(reqId);
+          }
         }
       }
     }

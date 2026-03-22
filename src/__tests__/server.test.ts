@@ -20,6 +20,7 @@ vi.mock("../store.js", async () => {
 import { createApp } from "../server.js";
 
 const now = new Date().toISOString();
+const botHeaders = { "x-spawndock-bot-secret": "spawndock-dev-bot-secret" };
 
 function createRuntime() {
   return {
@@ -118,7 +119,8 @@ describe("Express server", () => {
 
     const created = await request(app)
       .post("/api/projects")
-      .send({ title: "Test App" });
+      .set(botHeaders)
+      .send({ title: "Test App", ownerTelegramId: 42 });
 
     expect(created.status).toBe(201);
     expect(created.body.pairingToken.token).toBeTruthy();
@@ -134,6 +136,58 @@ describe("Express server", () => {
     expect(claimed.body.mcpApiKey).toBeTruthy();
     expect(claimed.body.controlPlaneUrl).toBeTruthy();
     expect(claimed.body.launchUrl).toBeTruthy();
+  });
+
+  it("POST /api/projects requires bot authorization", async () => {
+    const app = createApp(createRuntime());
+
+    const res = await request(app)
+      .post("/api/projects")
+      .send({ title: "Test App" });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe("bot_unauthorized");
+  });
+
+  it("POST /projects accepts bot-authorized creation without /api prefix", async () => {
+    const app = createApp(createRuntime());
+
+    const res = await request(app)
+      .post("/projects")
+      .set(botHeaders)
+      .send({ title: "Test App", ownerTelegramId: 42 });
+
+    expect(res.status).toBe(201);
+    expect(res.body.project.slug).toBe("test-app");
+  });
+
+  it("GET /api/projects/:slug/launch-url requires owner and bot authorization", async () => {
+    const runtime = createRuntime();
+    runtime.state.projects.push({
+      id: "project_1",
+      slug: "demo-app",
+      title: "Demo App",
+      templateId: "nextjs-template",
+      ownerTelegramId: 42,
+      createdAt: now,
+      status: "draft",
+    });
+    const app = createApp(runtime);
+
+    const unauthorized = await request(app).get("/api/projects/demo-app/launch-url");
+    expect(unauthorized.status).toBe(401);
+
+    const wrongOwner = await request(app)
+      .get("/api/projects/demo-app/launch-url?ownerTelegramId=7")
+      .set(botHeaders);
+    expect(wrongOwner.status).toBe(404);
+
+    const owner = await request(app)
+      .get("/api/projects/demo-app/launch-url?ownerTelegramId=42")
+      .set(botHeaders);
+    expect(owner.status).toBe(200);
+    expect(owner.body.slug).toBe("demo-app");
+    expect(owner.body.status).toBe("offline");
   });
 
   it("GET /tma redirects to preview preserving query string", async () => {

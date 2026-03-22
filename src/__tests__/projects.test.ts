@@ -7,6 +7,7 @@ import {
   parsePreviewRoute,
   buildLaunchUrl,
   resolveMiniAppProjectSlug,
+  resolveOwnedProjectLaunchInfo,
   uniqueSlug,
 } from "../projects.js";
 import { emptyState } from "../store.js";
@@ -50,6 +51,8 @@ describe("createProject", () => {
     expect(result.pairingToken.claimedAt).toBeNull();
     expect(result.state.projects).toHaveLength(1);
     expect(result.state.pairingTokens).toHaveLength(1);
+    expect(new Date(result.pairingToken.expiresAt).getTime() - new Date(result.pairingToken.createdAt).getTime())
+      .toBe(30 * 60 * 1000);
   });
 
   it("normalizes slug from title", () => {
@@ -107,5 +110,16 @@ describe("resolveMiniAppProjectSlug", () => {
 
   it("returns null when no slug is present", () => {
     expect(resolveMiniAppProjectSlug([null, undefined, ""])).toBeNull();
+  });
+});
+
+describe("resolveOwnedProjectLaunchInfo", () => {
+  it("returns project info only to the owner", () => {
+    const { state } = createProject(emptyState(), { title: "Owned App", ownerTelegramId: 42 });
+    const owned = resolveOwnedProjectLaunchInfo(state, "owned-app", 42, "http://localhost:3000");
+    const чужой = resolveOwnedProjectLaunchInfo(state, "owned-app", 43, "http://localhost:3000");
+
+    expect(owned.project?.slug).toBe("owned-app");
+    expect(чужой.project).toBeNull();
   });
 });
