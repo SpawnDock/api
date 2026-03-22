@@ -1,16 +1,7 @@
-Want a TMA on TON?
+SpawnDock bot for Telegram Mini Apps tied to the SpawnDock control plane.
 
-Just describe what it should do.
+/new <title> — registers a project and replies with a one-time bootstrap command: npx @spawn-dock/create --token … Run that locally, then npm run dev. The bot sends preview URL, TMA gateway URL, and a Telegram Mini App open link.
 
+/launch <slug> — shows the same URLs and whether the dev tunnel is connected or offline.
 
-
-The agent will generate, deploy
-
-and send you the link.
-
-No npm install. No suffering.
-
-
-
-Let's spawn. 🚀
-
+/help — lists commands (same text as /start).

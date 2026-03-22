@@ -1,2 +1,1 @@
-GENERATE > DEPLOY > SPAWN TMA
-
+Creates SpawnDock Telegram Mini App projects and sends the local bootstrap command plus preview and launch links.
