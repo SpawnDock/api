@@ -9,7 +9,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
   const router = Router();
 
   // Create project
-  router.post("/api/projects", (req, res) => {
+  const handleCreateProject: RequestHandler = (req, res) => {
     if (!isAuthorizedBotRequest(req.headers)) {
       res.status(401).json({ error: "bot_unauthorized" });
       return;
@@ -43,7 +43,9 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
       launchUrl: buildLaunchUrl(config.publicOrigin, result.project.slug, config.previewPrefix),
       tunnelPath: config.tunnelPath,
     });
-  });
+  };
+  router.post("/api/projects", handleCreateProject);
+  router.post("/projects", handleCreateProject);
 
   // Claim pairing token — extracted as named function for reuse on /v1/bootstrap/claim
   const handleClaim: RequestHandler = (req, res) => {

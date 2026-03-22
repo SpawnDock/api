@@ -92,6 +92,7 @@ export function createApp(runtime: Runtime): Application {
   app.use((req, res, next) => {
     if (
       req.path.startsWith("/api/") ||
+      req.path === "/projects" ||
       /^\/projects\/[^/]+\/claim$/.test(req.path) ||
       req.path === "/v1/bootstrap/claim" ||
       req.path === "/mcp" ||
@@ -126,6 +127,7 @@ export function createApp(runtime: Runtime): Application {
   app.use((req, res, next) => {
     if (
       req.path.startsWith("/api/") ||
+      req.path === "/projects" ||
       /^\/projects\/[^/]+\/claim$/.test(req.path) ||
       req.path === "/v1/bootstrap/claim" ||
       req.path === "/mcp" ||

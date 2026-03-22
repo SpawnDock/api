@@ -149,6 +149,18 @@ describe("Express server", () => {
     expect(res.body.error).toBe("bot_unauthorized");
   });
 
+  it("POST /projects accepts bot-authorized creation without /api prefix", async () => {
+    const app = createApp(createRuntime());
+
+    const res = await request(app)
+      .post("/projects")
+      .set(botHeaders)
+      .send({ title: "Test App", ownerTelegramId: 42 });
+
+    expect(res.status).toBe(201);
+    expect(res.body.project.slug).toBe("test-app");
+  });
+
   it("GET /api/projects/:slug/launch-url requires owner and bot authorization", async () => {
     const runtime = createRuntime();
     runtime.state.projects.push({
