@@ -1,7 +1,6 @@
 // src/bot/apply-branding.ts
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { readBotConfig } from "./config.js";
 import {
   setMyName,
   setMyDescription,
@@ -14,6 +13,15 @@ function readText(filePath: string): string {
   return readFileSync(filePath, "utf-8").trim();
 }
 
+function readToken(): string {
+  const token = (process.env.TG_BOT_KEY || process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!token) {
+    console.error("TG_BOT_KEY or TELEGRAM_BOT_TOKEN is required");
+    process.exit(1);
+  }
+  return token;
+}
+
 async function main(): Promise<void> {
   const resourceDir = resolve(process.argv[2] || process.env.BOT_RESOURCE_DIR || "bot-resource");
 
@@ -24,8 +32,7 @@ async function main(): Promise<void> {
 
   console.log(`Applying branding from: ${resourceDir}`);
 
-  const cfg = readBotConfig();
-  const token = cfg.telegramBotToken;
+  const token = readToken();
 
   const steps: Array<{ label: string; run: () => Promise<void> }> = [];
 
@@ -35,16 +42,18 @@ async function main(): Promise<void> {
     steps.push({ label: `setMyName → "${name}"`, run: () => setMyName(token, name) });
   }
 
-  const descFile = resolve(resourceDir, "description.md");
-  if (existsSync(descFile)) {
-    const desc = readText(descFile);
-    steps.push({ label: `setMyDescription → "${desc}"`, run: () => setMyDescription(token, desc) });
-  }
-
-  const shortDescFile = resolve(resourceDir, "helo-description.md");
+  // description.md → short description (profile "About", up to 120 chars)
+  const shortDescFile = resolve(resourceDir, "description.md");
   if (existsSync(shortDescFile)) {
     const shortDesc = readText(shortDescFile);
-    steps.push({ label: `setMyShortDescription → "${shortDesc.slice(0, 40)}..."`, run: () => setMyShortDescription(token, shortDesc) });
+    steps.push({ label: `setMyShortDescription → "${shortDesc}"`, run: () => setMyShortDescription(token, shortDesc) });
+  }
+
+  // helo-description.md → description (start screen text, up to 512 chars)
+  const descFile = resolve(resourceDir, "helo-description.md");
+  if (existsSync(descFile)) {
+    const desc = readText(descFile);
+    steps.push({ label: `setMyDescription → "${desc.slice(0, 40)}..."`, run: () => setMyDescription(token, desc) });
   }
 
   const photoFile = resolve(resourceDir, "spawndock-logo.png");

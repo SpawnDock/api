@@ -142,10 +142,22 @@ export async function setMyProfilePhoto(token: string, photoPath: string): Promi
   const boundary = `----BrandingUpload${Date.now()}`;
   const parts: Buffer[] = [];
 
-  const header = `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${fileName}"\r\nContent-Type: image/png\r\n\r\n`;
-  parts.push(Buffer.from(header, "utf-8"));
+  // photo field: InputProfilePhotoStatic JSON referencing the attached file
+  const photoJson = JSON.stringify({ type: "static", photo: "attach://profile_photo" });
+  parts.push(Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="photo"\r\n\r\n${photoJson}\r\n`,
+    "utf-8",
+  ));
+
+  // profile_photo field: the actual image file
+  parts.push(Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="profile_photo"; filename="${fileName}"\r\nContent-Type: image/png\r\n\r\n`,
+    "utf-8",
+  ));
   parts.push(photoBuffer);
-  parts.push(Buffer.from(`\r\n--${boundary}--\r\n`, "utf-8"));
+  parts.push(Buffer.from("\r\n", "utf-8"));
+
+  parts.push(Buffer.from(`--${boundary}--\r\n`, "utf-8"));
 
   const body = Buffer.concat(parts);
 
