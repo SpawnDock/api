@@ -19,6 +19,40 @@ vi.mock("../store.js", async () => {
 
 import { createApp } from "../server.js";
 
+const now = new Date().toISOString();
+
+function createRuntime() {
+  return {
+    state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
+    connectionsBySlug: new Map(),
+    pendingResponses: new Map(),
+  } satisfies Runtime;
+}
+
+function createAuthorizedRuntime() {
+  return {
+    ...createRuntime(),
+    state: {
+      projects: [],
+      pairingTokens: [],
+      deviceCredentials: [{
+        id: "device_1",
+        projectId: "project_1",
+        label: "Test Device",
+        secret: "secret_1",
+        mcpApiKey: "mcp_test_key",
+        createdAt: now,
+        revokedAt: null,
+      }],
+      tunnelSessions: [],
+    },
+  } satisfies Runtime;
+}
+
+const authorizedHeaders = {
+  authorization: "Bearer mcp_test_key",
+};
+
 const mockRuntime: Runtime = {
   state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
   connectionsBySlug: new Map(),
@@ -40,19 +74,36 @@ describe("Express server", () => {
     expect(res.body.status).toBe("ok");
   });
 
+  it("GET /mcp/sse requires MCP API key", async () => {
+    const app = createApp(createRuntime());
+    const res = await request(app).get("/mcp/sse");
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe("mcp_unauthorized");
+  });
+
+  it("GET /mcp/sse accepts valid MCP API key before route handling", async () => {
+    const app = createApp(createAuthorizedRuntime());
+    const res = await request(app)
+      .get("/mcp/sse")
+      .set(authorizedHeaders);
+    expect(res.status).toBe(405);
+  });
+
   it("POST /messages with unknown session returns 400", async () => {
-    const app = createApp(mockRuntime);
+    const app = createApp(createAuthorizedRuntime());
     const res = await request(app)
       .post("/messages?sessionId=nonexistent")
+      .set(authorizedHeaders)
       .send({});
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Unknown session");
   });
 
   it("POST /mcp/messages with unknown session returns 400", async () => {
-    const app = createApp(mockRuntime);
+    const app = createApp(createAuthorizedRuntime());
     const res = await request(app)
       .post("/mcp/messages?sessionId=nonexistent")
+      .set(authorizedHeaders)
       .send({});
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Unknown session");
@@ -80,6 +131,7 @@ describe("Express server", () => {
     expect(claimed.body.projectId).toBeTruthy();
     expect(claimed.body.projectSlug).toBeTruthy();
     expect(claimed.body.deviceSecret).toBeTruthy();
+    expect(claimed.body.mcpApiKey).toBeTruthy();
     expect(claimed.body.controlPlaneUrl).toBeTruthy();
     expect(claimed.body.launchUrl).toBeTruthy();
   });
