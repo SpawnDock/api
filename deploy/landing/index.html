@@ -24,18 +24,11 @@
         text-align: center;
         box-sizing: border-box;
       }
+      /* Served as /spawndock-logo.png from bot-resource/spawndock-logo.png (see docker-compose.prod.yml). */
       .logo {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: min(220px, 70vw);
-        aspect-ratio: 1;
-        border-radius: 24px;
-        background: linear-gradient(135deg, #1f6feb, #2ea043);
-        color: white;
-        font-size: clamp(2rem, 6vw, 3.5rem);
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        max-width: min(280px, 80vw);
+        height: auto;
+        display: block;
       }
       a {
         color: #58a6ff;
@@ -49,7 +42,13 @@
   </head>
   <body>
     <main>
-      <div class="logo" aria-label="SpawnDock">SD</div>
+      <img
+        class="logo"
+        src="/spawndock-logo.png"
+        alt="SpawnDock"
+        width="240"
+        height="240"
+      />
       <p>
         <a href="https://t.me/TMASpawnerBot" rel="noopener noreferrer" target="_blank">Telegram bot</a>
       </p>

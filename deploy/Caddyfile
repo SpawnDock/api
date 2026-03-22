@@ -6,6 +6,11 @@
 {$PUBLIC_HOST} {
 	encode gzip zstd
 
+	handle /spawndock-logo.png {
+		root * /srv/landing
+		file_server
+	}
+
 	@rootGet {
 		path /
 		method GET
