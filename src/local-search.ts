@@ -137,6 +137,11 @@ export function tokenizeQuery(query: string): ReadonlyArray<string> {
     .filter((token) => token.length >= MIN_TOKEN_LENGTH && !STOP_WORDS.has(token));
 }
 
+/** Loads `.md` documents from `rootDir` (same rules as the default corpus: symlinks skipped, size cap). */
+export function loadKnowledgeDocumentsFromDir(rootDir: string): ReadonlyArray<KnowledgeDocument> {
+  return loadKnowledgeDocuments(rootDir);
+}
+
 function loadKnowledgeDocuments(dir = KNOWLEDGE_DIR): ReadonlyArray<KnowledgeDocument> {
   let paths: ReadonlyArray<string>;
   try {
