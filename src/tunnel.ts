@@ -8,6 +8,7 @@ import { config } from "./config.js";
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
+  "content-encoding",
   "content-length",
   "host",
   "keep-alive",
@@ -19,6 +20,10 @@ const HOP_BY_HOP_HEADERS = new Set([
   "upgrade",
 ]);
 const HEARTBEAT_TIMEOUT_MS = 30_000;
+
+export function shouldForwardTunnelResponseHeader(name: string): boolean {
+  return !HOP_BY_HOP_HEADERS.has(name.toLowerCase());
+}
 
 export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePath: string): void {
   const wss = new WebSocketServer({ noServer: true });
@@ -147,7 +152,7 @@ function handleTunnelConnection(
 
       const expressRes = pending.response;
       for (const [name, value] of resp.headers) {
-        if (HOP_BY_HOP_HEADERS.has(name.toLowerCase())) {
+        if (!shouldForwardTunnelResponseHeader(name)) {
           continue;
         }
         expressRes.setHeader(name, value);
