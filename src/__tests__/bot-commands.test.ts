@@ -34,13 +34,13 @@ describe("bot messages", () => {
       "pair_demo",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
       "https://example.com/preview/demo-app",
-      "https://t.me/rustgpt_bot/test?startapp=demo-app",
+      "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     );
 
     expect(message).toContain("TMA URL:");
     expect(message).toContain("https://example.com/tma?tgWebAppStartParam=demo-app");
     expect(message).toContain("Telegram Link:");
-    expect(message).toContain("https://t.me/rustgpt_bot/test?startapp=demo-app");
+    expect(message).toContain("https://t.me/rustgpt_bot/tma?startapp=demo-app");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("https://example.com/preview/demo-app");
     expect(message).not.toContain("Pairing Token:");
@@ -54,7 +54,7 @@ describe("bot messages", () => {
       "connected",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
       "https://example.com/preview/demo-app",
-      "https://t.me/rustgpt_bot/test?startapp=demo-app",
+      "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     );
 
     expect(message).toContain("TMA URL:");

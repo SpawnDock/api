@@ -18,7 +18,7 @@ describe("sendMessage", () => {
     await sendMessage("token", 42, "hello", {
       tmaUrl: "https://example.com/tma?tgWebAppStartParam=demo-app",
       previewUrl: "https://example.com/preview/demo-app",
-      telegramMiniAppUrl: "https://t.me/rustgpt_bot/test?startapp=demo-app",
+      telegramMiniAppUrl: "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -33,7 +33,7 @@ describe("sendMessage", () => {
     expect(body.reply_markup?.inline_keyboard).toEqual([
       [{ text: "Open TMA", web_app: { url: "https://example.com/tma?tgWebAppStartParam=demo-app" } }],
       [{ text: "Open Preview", url: "https://example.com/preview/demo-app" }],
-      [{ text: "Open Telegram Link", url: "https://t.me/rustgpt_bot/test?startapp=demo-app" }],
+      [{ text: "Open Telegram Link", url: "https://t.me/rustgpt_bot/tma?startapp=demo-app" }],
     ]);
   });
 
