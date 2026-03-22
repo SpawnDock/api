@@ -9,7 +9,9 @@
     "dev": "tsx --env-file=.env src/index.ts",
     "test": "vitest run",
     "bot": "node --env-file=.env dist/bot/polling.js",
-    "bot:dev": "tsx --env-file=.env src/bot/polling.ts"
+    "bot:dev": "tsx --env-file=.env src/bot/polling.ts",
+    "apply-branding": "tsx --env-file=.env src/bot/apply-branding.ts",
+    "apply-branding:prod": "node --env-file=.env dist/bot/apply-branding.js"
   },
   "keywords": [],
   "author": "",

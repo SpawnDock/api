@@ -97,6 +97,69 @@ export async function deleteWebhook(token: string): Promise<void> {
   if (!res.ok) throw new Error(`deleteWebhook: ${res.status}`);
 }
 
+export async function setMyName(token: string, name: string): Promise<void> {
+  const res = await fetch(apiUrl(token, "setMyName"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`setMyName: ${res.status} ${body}`);
+  }
+}
+
+export async function setMyDescription(token: string, description: string): Promise<void> {
+  const res = await fetch(apiUrl(token, "setMyDescription"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ description }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`setMyDescription: ${res.status} ${body}`);
+  }
+}
+
+export async function setMyShortDescription(token: string, short_description: string): Promise<void> {
+  const res = await fetch(apiUrl(token, "setMyShortDescription"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ short_description }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`setMyShortDescription: ${res.status} ${body}`);
+  }
+}
+
+export async function setMyProfilePhoto(token: string, photoPath: string): Promise<void> {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const photoBuffer = fs.readFileSync(photoPath);
+  const fileName = path.basename(photoPath);
+
+  const boundary = `----BrandingUpload${Date.now()}`;
+  const parts: Buffer[] = [];
+
+  const header = `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="${fileName}"\r\nContent-Type: image/png\r\n\r\n`;
+  parts.push(Buffer.from(header, "utf-8"));
+  parts.push(photoBuffer);
+  parts.push(Buffer.from(`\r\n--${boundary}--\r\n`, "utf-8"));
+
+  const body = Buffer.concat(parts);
+
+  const res = await fetch(apiUrl(token, "setMyProfilePhoto"), {
+    method: "POST",
+    headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+    body,
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`setMyProfilePhoto: ${res.status} ${text}`);
+  }
+}
+
 export async function setMyCommands(token: string): Promise<void> {
   const res = await fetch(apiUrl(token, "setMyCommands"), {
     method: "POST",
