@@ -18,6 +18,7 @@ const HOP_BY_HOP_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
 ]);
+const HEARTBEAT_TIMEOUT_MS = 30_000;
 
 export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePath: string): void {
   const wss = new WebSocketServer({ noServer: true });
@@ -52,6 +53,17 @@ function handleTunnelConnection(
 ): void {
   let sessionId: string | null = null;
   let projectSlug: string | null = null;
+  let heartbeatTimeout: NodeJS.Timeout | null = null;
+
+  const refreshHeartbeatTimeout = () => {
+    if (heartbeatTimeout) {
+      clearTimeout(heartbeatTimeout);
+    }
+
+    heartbeatTimeout = setTimeout(() => {
+      ws.close(4002, "heartbeat_timeout");
+    }, HEARTBEAT_TIMEOUT_MS);
+  };
 
   ws.on("message", (data) => {
     let msg: any;
@@ -90,6 +102,7 @@ function handleTunnelConnection(
       runtime.state = result.state;
       sessionId = result.session.id;
       projectSlug = result.project.slug;
+      refreshHeartbeatTimeout();
 
       const previousConnection = runtime.connectionsBySlug.get(projectSlug);
 
@@ -111,6 +124,7 @@ function handleTunnelConnection(
     // Subsequent messages
     if (msg.type === "heartbeat" && sessionId) {
       runtime.state = heartbeatTunnelSession(runtime.state, sessionId);
+      refreshHeartbeatTimeout();
       return;
     }
 
@@ -150,6 +164,10 @@ function handleTunnelConnection(
   });
 
   ws.on("close", () => {
+    if (heartbeatTimeout) {
+      clearTimeout(heartbeatTimeout);
+    }
+
     if (sessionId && projectSlug) {
       const activeConnection = runtime.connectionsBySlug.get(projectSlug) ?? null;
       const isClosingActiveConnection = activeConnection?.sessionId === sessionId;
