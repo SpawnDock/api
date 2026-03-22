@@ -4,6 +4,7 @@ export interface BotConfig {
   telegramBotUsername: string;
   telegramMiniAppShortName: string;
   controlPlaneUrl: string;
+  controlPlaneBotSecret: string;
   pollingTimeout: number;
 }
 
@@ -17,6 +18,7 @@ export function readBotConfig(): BotConfig {
     telegramBotUsername: botUsername,
     telegramMiniAppShortName: miniAppShortName,
     controlPlaneUrl: process.env.CONTROL_PLANE_URL || "http://localhost:3000",
+    controlPlaneBotSecret: process.env.SPAWNDOCK_BOT_SECRET || "spawndock-dev-bot-secret",
     pollingTimeout: parseInt(process.env.BOT_POLL_TIMEOUT || "25", 10),
   };
 }

@@ -1,6 +1,7 @@
 // src/config.ts
 export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
+  botSecret: process.env.SPAWNDOCK_BOT_SECRET || "spawndock-dev-bot-secret",
   rateLimitRps: parseInt(process.env.RATE_LIMIT_RPS || "10", 10),
   qwenMode: process.env.QWEN_MODE || "http",
   qwenApiUrl: process.env.QWEN_API_URL || "http://localhost:8080",

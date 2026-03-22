@@ -1,21 +1,42 @@
 // src/bot/polling.ts
 import { readBotConfig } from "./config.js";
 import { getUpdates, sendMessage, deleteWebhook, setMyCommands, type TelegramUpdate } from "./telegram.js";
-import { parseCommand, welcomeMessage, unknownMessage, createdMessage, launchMessage } from "./commands.js";
+import {
+  parseCommand,
+  welcomeMessage,
+  unknownMessage,
+  createdMessage,
+  launchMessage,
+  launchUsageMessage,
+} from "./commands.js";
 import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "./links.js";
 
-async function createProjectViaApi(controlPlaneUrl: string, ownerTelegramId: number, title: string) {
+async function createProjectViaApi(
+  controlPlaneUrl: string,
+  botSecret: string,
+  ownerTelegramId: number,
+  title: string,
+) {
   const res = await fetch(`${controlPlaneUrl}/api/projects`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "x-spawndock-bot-secret": botSecret,
+    },
     body: JSON.stringify({ title, ownerTelegramId }),
   });
   if (!res.ok) throw new Error(`Create project failed: ${res.status}`);
   return (await res.json()) as any;
 }
 
-async function getLaunchInfo(controlPlaneUrl: string, slug: string) {
-  const res = await fetch(`${controlPlaneUrl}/api/projects/${slug}/launch-url`);
+async function getLaunchInfo(controlPlaneUrl: string, botSecret: string, ownerTelegramId: number, slug: string) {
+  const url = new URL(`${controlPlaneUrl}/api/projects/${slug}/launch-url`);
+  url.searchParams.set("ownerTelegramId", String(ownerTelegramId));
+  const res = await fetch(url, {
+    headers: {
+      "x-spawndock-bot-secret": botSecret,
+    },
+  });
   if (!res.ok) throw new Error(`Launch info failed: ${res.status}`);
   return (await res.json()) as any;
 }
@@ -33,13 +54,16 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
 
   if (cmd.tag === "new") {
     let data: any;
+    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, "Создаю проект и готовлю bootstrap-команду...");
     try {
-      data = await createProjectViaApi(cfg.controlPlaneUrl, msg.from.id, cmd.title);
+      data = await createProjectViaApi(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, msg.from.id, cmd.title);
     } catch (err: any) {
+      clearTimeout(ackTimeout);
       await sendMessage(cfg.telegramBotToken, msg.chat.id,
         "Не удалось создать проект. Убедись, что сервер запущен, и попробуй ещё раз.");
       return;
     }
+    clearTimeout(ackTimeout);
     const slug = data.project.slug;
     const token = data.pairingToken.token;
     const previewUrl = data.launchUrl;
@@ -51,27 +75,55 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     await sendMessage(
       cfg.telegramBotToken,
       msg.chat.id,
-      createdMessage(slug, bootstrapCmd, tmaUrl, previewUrl, telegramMiniAppUrl),
+      createdMessage(slug, bootstrapCmd, token, tmaUrl, previewUrl, telegramMiniAppUrl),
       { tmaUrl, previewUrl, telegramMiniAppUrl },
     );
     return;
   }
 
+  if (cmd.tag === "launch-missing") {
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, launchUsageMessage());
+    return;
+  }
+
   if (cmd.tag === "launch") {
-    const data = await getLaunchInfo(cfg.controlPlaneUrl, cmd.slug);
+    let data: any;
+    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, "Проверяю текущий статус проекта...");
+    try {
+      data = await getLaunchInfo(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, msg.from.id, cmd.slug);
+    } catch (err: any) {
+      clearTimeout(ackTimeout);
+      if (String(err.message).includes("404")) {
+        await sendMessage(cfg.telegramBotToken, msg.chat.id, "Проект не найден. Проверь slug и попробуй ещё раз.");
+        return;
+      }
+      await sendMessage(cfg.telegramBotToken, msg.chat.id, "Не удалось получить статус проекта. Попробуй позже.");
+      return;
+    }
+    clearTimeout(ackTimeout);
     const previewUrl = data.launchUrl;
     const tmaUrl = buildGatewayMiniAppUrl(previewUrl, cmd.slug);
     const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, cmd.slug);
     await sendMessage(
       cfg.telegramBotToken,
       msg.chat.id,
-      launchMessage(cmd.slug, tmaUrl, previewUrl, telegramMiniAppUrl),
+      launchMessage(cmd.slug, data.status, tmaUrl, previewUrl, telegramMiniAppUrl),
       { tmaUrl, previewUrl, telegramMiniAppUrl },
     );
     return;
   }
 
   await sendMessage(cfg.telegramBotToken, msg.chat.id, unknownMessage());
+}
+
+function scheduleAcknowledgement(
+  cfg: ReturnType<typeof readBotConfig>,
+  chatId: number,
+  message: string,
+): NodeJS.Timeout {
+  return setTimeout(() => {
+    void sendMessage(cfg.telegramBotToken, chatId, message).catch(() => {});
+  }, 4000);
 }
 
 async function getLatestOffset(token: string): Promise<number> {

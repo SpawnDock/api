@@ -91,12 +91,18 @@ function handleTunnelConnection(
       sessionId = result.session.id;
       projectSlug = result.project.slug;
 
+      const previousConnection = runtime.connectionsBySlug.get(projectSlug);
+
       runtime.connectionsBySlug.set(projectSlug, {
         sessionId,
         projectSlug,
         deviceId: device.id,
         ws,
       });
+
+      if (previousConnection && previousConnection.sessionId !== sessionId) {
+        previousConnection.ws.close(4001, "replaced");
+      }
 
       saveState(stateFilePath, runtime.state);
       return;
@@ -145,15 +151,22 @@ function handleTunnelConnection(
 
   ws.on("close", () => {
     if (sessionId && projectSlug) {
-      runtime.connectionsBySlug.delete(projectSlug);
+      const activeConnection = runtime.connectionsBySlug.get(projectSlug) ?? null;
+      const isClosingActiveConnection = activeConnection?.sessionId === sessionId;
+
+      if (isClosingActiveConnection) {
+        runtime.connectionsBySlug.delete(projectSlug);
+      }
       runtime.state = disconnectTunnelSession(runtime.state, sessionId);
       saveState(stateFilePath, runtime.state);
 
-      for (const [reqId, pending] of runtime.pendingResponses) {
-        if (pending.slug === projectSlug) {
-          clearTimeout(pending.timeoutId);
-          pending.response.status(503).json({ error: "tunnel_disconnected" });
-          runtime.pendingResponses.delete(reqId);
+      if (isClosingActiveConnection) {
+        for (const [reqId, pending] of runtime.pendingResponses) {
+          if (pending.slug === projectSlug) {
+            clearTimeout(pending.timeoutId);
+            pending.response.status(503).json({ error: "tunnel_disconnected" });
+            runtime.pendingResponses.delete(reqId);
+          }
         }
       }
     }

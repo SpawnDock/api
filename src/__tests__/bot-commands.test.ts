@@ -19,7 +19,7 @@ describe("parseCommand", () => {
     expect(parseCommand("/launch my-app")).toEqual({ tag: "launch", slug: "my-app" });
   });
   it("rejects /launch without slug", () => {
-    expect(parseCommand("/launch").tag).toBe("unknown");
+    expect(parseCommand("/launch").tag).toBe("launch-missing");
   });
   it("returns unknown for random text", () => {
     expect(parseCommand("hello").tag).toBe("unknown");
@@ -31,6 +31,7 @@ describe("bot messages", () => {
     const message = createdMessage(
       "demo-app",
       "npx @spawn-dock/create --token pair_demo demo-app",
+      "pair_demo",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
       "https://example.com/preview/demo-app",
       "https://t.me/rustgpt_bot/test?startapp=demo-app",
@@ -42,11 +43,13 @@ describe("bot messages", () => {
     expect(message).toContain("https://t.me/rustgpt_bot/test?startapp=demo-app");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("https://example.com/preview/demo-app");
+    expect(message).toContain("Pairing Token:");
   });
 
   it("includes TMA and preview links in launchMessage", () => {
     const message = launchMessage(
       "demo-app",
+      "connected",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
       "https://example.com/preview/demo-app",
       "https://t.me/rustgpt_bot/test?startapp=demo-app",
@@ -55,5 +58,6 @@ describe("bot messages", () => {
     expect(message).toContain("TMA URL:");
     expect(message).toContain("Telegram Link:");
     expect(message).toContain("Preview URL:");
+    expect(message).toContain("Tunnel Status:");
   });
 });

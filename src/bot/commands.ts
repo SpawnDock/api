@@ -4,6 +4,7 @@ export type BotCommand =
   | { tag: "help" }
   | { tag: "new"; title: string }
   | { tag: "launch"; slug: string }
+  | { tag: "launch-missing" }
   | { tag: "unknown"; input: string };
 
 export function parseCommand(input: string): BotCommand {
@@ -16,7 +17,7 @@ export function parseCommand(input: string): BotCommand {
   }
   if (text.startsWith("/launch")) {
     const slug = text.slice(7).trim();
-    return slug ? { tag: "launch", slug } : { tag: "unknown", input: text };
+    return slug ? { tag: "launch", slug } : { tag: "launch-missing" };
   }
   return { tag: "unknown", input: text };
 }
@@ -47,9 +48,14 @@ export function unknownMessage(): string {
   return "Не понял команду.\n\nИспользуй /new &lt;название проекта&gt; или /help.";
 }
 
+export function launchUsageMessage(): string {
+  return "Используй /launch &lt;slug&gt;, чтобы получить preview URL и текущий статус туннеля.";
+}
+
 export function createdMessage(
   slug: string,
   bootstrapCmd: string,
+  pairingToken: string,
   tmaUrl: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
@@ -57,8 +63,9 @@ export function createdMessage(
   return [
     `Проект <b>${esc(slug)}</b> создан.`,
     "",
-    "Запусти bootstrap-команду локально (токен действует 60 минут):",
+    "Запусти bootstrap-команду локально (токен действует 30 минут):",
     `<code>${esc(bootstrapCmd)}</code>`,
+    `Pairing Token: <code>${esc(pairingToken)}</code>`,
     "",
     "После bootstrap запусти:",
     "<code>npm run dev</code>",
@@ -69,10 +76,17 @@ export function createdMessage(
   ].join("\n");
 }
 
-export function launchMessage(slug: string, tmaUrl: string, previewUrl: string, telegramMiniAppUrl: string): string {
+export function launchMessage(
+  slug: string,
+  status: "connected" | "offline",
+  tmaUrl: string,
+  previewUrl: string,
+  telegramMiniAppUrl: string,
+): string {
   return [
     `Проект <b>${esc(slug)}</b>.`,
     "",
+    `Tunnel Status: <b>${esc(status)}</b>`,
     `TMA URL: ${renderLink(tmaUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,

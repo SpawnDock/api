@@ -1,7 +1,7 @@
 // src/routes/projects.ts
 import { Router, type RequestHandler } from "express";
 import type { Runtime } from "../types.js";
-import { createProject, claimPairingToken, resolveProjectLaunchInfo, buildLaunchUrl } from "../projects.js";
+import { createProject, claimPairingToken, resolveOwnedProjectLaunchInfo, buildLaunchUrl } from "../projects.js";
 import { saveState } from "../store.js";
 import { config } from "../config.js";
 
@@ -10,9 +10,19 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
 
   // Create project
   router.post("/api/projects", (req, res) => {
+    if (!isAuthorizedBotRequest(req.headers)) {
+      res.status(401).json({ error: "bot_unauthorized" });
+      return;
+    }
+
     const { title, slug, templateId, ownerTelegramId } = req.body ?? {};
     if (!title || typeof title !== "string") {
       res.status(400).json({ error: "title is required" });
+      return;
+    }
+
+    if (typeof ownerTelegramId !== "number") {
+      res.status(400).json({ error: "ownerTelegramId is required" });
       return;
     }
 
@@ -20,7 +30,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
       title,
       slug,
       templateId,
-      ownerTelegramId: typeof ownerTelegramId === "number" ? ownerTelegramId : null,
+      ownerTelegramId,
     });
 
     runtime.state = result.state;
@@ -71,17 +81,80 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
   };
 
   router.post("/api/pairing/claim", handleClaim);
+  router.post("/api/projects/:projectId/claim", (req, res, next) => {
+    const token = typeof req.body?.token === "string" ? req.body.token : null;
+    if (token === null) {
+      next();
+      return;
+    }
+
+    const tokenRecord = runtime.state.pairingTokens.find((item) => item.token === token) ?? null;
+    if (tokenRecord === null || tokenRecord.projectId !== req.params.projectId) {
+      res.status(404).json({ error: "project_not_found" });
+      return;
+    }
+
+    handleClaim(req, res, next);
+  });
   router.post("/v1/bootstrap/claim", handleClaim);
 
   // Get project launch info
   router.get("/api/projects/:slug/launch-url", (req, res) => {
-    const info = resolveProjectLaunchInfo(runtime.state, req.params.slug, config.publicOrigin, config.previewPrefix);
+    if (!isAuthorizedBotRequest(req.headers)) {
+      res.status(401).json({ error: "bot_unauthorized" });
+      return;
+    }
+
+    const ownerTelegramId = readOwnerTelegramId(req.query.ownerTelegramId);
+    if (ownerTelegramId === null) {
+      res.status(400).json({ error: "ownerTelegramId is required" });
+      return;
+    }
+
+    const info = resolveOwnedProjectLaunchInfo(
+      runtime.state,
+      req.params.slug,
+      ownerTelegramId,
+      config.publicOrigin,
+      config.previewPrefix,
+    );
     if (!info.project) {
       res.status(404).json({ error: "project_not_found" });
       return;
     }
-    res.json(info);
+    res.json({
+      slug: info.slug,
+      launchUrl: info.launchUrl,
+      status: info.status,
+    });
   });
 
   return router;
+}
+
+function isAuthorizedBotRequest(headers: Record<string, string | string[] | undefined>): boolean {
+  const secret = readSecretHeader(headers.authorization) ?? readSecretHeader(headers["x-spawndock-bot-secret"]);
+  return secret === config.botSecret;
+}
+
+function readSecretHeader(value: string | string[] | undefined): string | null {
+  if (typeof value === "string" && value.length > 0) {
+    const bearer = /^Bearer\s+(.+)$/i.exec(value);
+    return bearer?.[1]?.trim() || value.trim();
+  }
+
+  if (Array.isArray(value) && value.length > 0) {
+    return readSecretHeader(value[0]);
+  }
+
+  return null;
+}
+
+function readOwnerTelegramId(value: unknown): number | null {
+  if (typeof value === "string" && value.length > 0) {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
