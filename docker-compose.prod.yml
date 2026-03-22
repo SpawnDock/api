@@ -19,7 +19,7 @@ services:
     env_file:
       - .env
     environment:
-      - CONTROL_PLANE_URL=${PUBLIC_ORIGIN}
+      - CONTROL_PLANE_URL=http://mcp-server:3000
     restart: unless-stopped
     depends_on:
       - mcp-server

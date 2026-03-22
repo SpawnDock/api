@@ -51,8 +51,16 @@ function isPublicUrl(url: string): boolean {
   }
 }
 
+function isHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export async function sendMessage(token: string, chatId: number, html: string, links: MessageLinks = {}): Promise<void> {
-  const tmaUrl = links.tmaUrl && isPublicUrl(links.tmaUrl) ? links.tmaUrl : undefined;
+  const tmaUrl = links.tmaUrl && isPublicUrl(links.tmaUrl) && isHttpsUrl(links.tmaUrl) ? links.tmaUrl : undefined;
   const previewUrl = links.previewUrl && isPublicUrl(links.previewUrl) ? links.previewUrl : undefined;
   const telegramMiniAppUrl = links.telegramMiniAppUrl && isPublicUrl(links.telegramMiniAppUrl)
     ? links.telegramMiniAppUrl
