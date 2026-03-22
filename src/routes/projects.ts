@@ -81,7 +81,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
   };
 
   router.post("/api/pairing/claim", handleClaim);
-  router.post("/api/projects/:projectId/claim", (req, res, next) => {
+  const handleProjectClaim: RequestHandler = (req, res, next) => {
     const token = typeof req.body?.token === "string" ? req.body.token : null;
     if (token === null) {
       next();
@@ -95,7 +95,9 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
     }
 
     handleClaim(req, res, next);
-  });
+  };
+  router.post("/api/projects/:projectId/claim", handleProjectClaim);
+  router.post("/projects/:projectId/claim", handleProjectClaim);
   router.post("/v1/bootstrap/claim", handleClaim);
 
   // Get project launch info
