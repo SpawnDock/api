@@ -13,7 +13,8 @@ services:
       dockerfile: docker/qwen-search/Dockerfile
     image: spawndock/qwen-search:prod
     restart: "no"
-    command: ["sh", "-c", "exit 0"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["exit 0"]
 
   mcp-server:
     build:

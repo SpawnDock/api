@@ -66,10 +66,10 @@ telegram_bot_token  = "123456:ABC-ВСТАВЬ_TELEGRAM_BOT_TOKEN"
 telegram_bot_username = "rustgpt_bot"
 telegram_mini_app_short_name = "test"
 public_origin       = "http://PLACEHOLDER"
-public_host         = ":80"
+public_host         = "spawn-dock.w3voice.net"
 ```
 
-> `public_origin` пока заглушка — обновим после получения IP.
+> Для production по умолчанию используем `https://spawn-dock.w3voice.net`.
 
 ### Шаг 2: Инициализация и проверка
 
@@ -103,25 +103,25 @@ tofu apply
 ```
 server_ip   = "1.2.3.4"
 ssh_command = "ssh root@1.2.3.4"
-mcp_url     = "http://1.2.3.4"
+mcp_url     = "https://spawn-dock.w3voice.net"
 ```
 
-### Шаг 5: Обнови public_origin с реальным IP
+### Шаг 5: Убедись, что домен указывает на VPS
 
 Отредактируй `terraform.tfvars`:
 
 ```hcl
-public_origin = "http://1.2.3.4"
-public_host   = ":80"
+public_origin = "https://spawn-dock.w3voice.net"
+public_host   = "spawn-dock.w3voice.net"
 ```
 
-Примени изменение:
+Если домен ещё не указывает на VPS, сначала обнови DNS `A/AAAA` записи. После этого примени изменение:
 
 ```bash
 tofu apply
 ```
 
-> Это пересоздаст VPS с правильным `PUBLIC_ORIGIN`. Всё автоматически.
+> Это пересоздаст VPS с правильным `PUBLIC_ORIGIN` и доменным `PUBLIC_HOST`. Всё автоматически.
 
 ### Шаг 6: Дождись запуска (3-5 минут)
 
@@ -147,8 +147,8 @@ docker compose -f docker-compose.prod.yml logs bot
 ### Шаг 7: Проверь что всё работает
 
 ```bash
-# Health check (через Caddy на порту 80)
-curl http://1.2.3.4/health
+# Health check
+curl https://spawn-dock.w3voice.net/health
 # Ожидаемо: {"status":"ok"}
 
 # Проверь бота — отправь /help в Telegram
