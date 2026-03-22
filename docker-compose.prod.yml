@@ -73,6 +73,8 @@ services:
       PUBLIC_HOST: ${PUBLIC_HOST:-:80}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/landing:/srv/landing:ro
+      - ./bot-resource/spawndock-logo.png:/srv/landing/spawndock-logo.png:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

@@ -1,8 +1,27 @@
 # Site address comes from PUBLIC_HOST in `.env` (same file as the rest of the stack).
 # Use :80 for plain HTTP on all interfaces, or a hostname (e.g. api.example.com) for automatic HTTPS (Let's Encrypt).
+# Static landing at GET / → /srv/landing (see docker-compose.prod.yml volumes).
 # See OPERATOR.md.
 
 {$PUBLIC_HOST} {
 	encode gzip zstd
-	reverse_proxy mcp-server:3000
+
+	handle /spawndock-logo.png {
+		root * /srv/landing
+		file_server
+	}
+
+	@rootGet {
+		path /
+		method GET
+	}
+	handle @rootGet {
+		root * /srv/landing
+		rewrite * /index.html
+		file_server
+	}
+
+	handle {
+		reverse_proxy mcp-server:3000
+	}
 }
