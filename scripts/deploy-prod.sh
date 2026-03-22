@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 6 ]]; then
-  echo "Usage: $0 <ssh-user> <ssh-host> <ssh-password> <telegram-bot-token> <telegram-bot-username> <mini-app-short-name> [public-origin]" >&2
+if [[ $# -lt 2 ]]; then
+  echo "Usage: $0 <ssh-password> <telegram-bot-token> [ssh-host] [ssh-user] [telegram-bot-username] [mini-app-short-name] [public-origin]" >&2
   exit 1
 fi
 
