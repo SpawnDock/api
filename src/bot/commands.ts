@@ -63,16 +63,16 @@ export function createdMessage(
   return [
     `Проект <b>${esc(slug)}</b> создан.`,
     "",
-    "Запусти bootstrap-команду локально (токен действует 30 минут):",
+    "1. Запусти bootstrap-команду локально:",
     `<code>${esc(bootstrapCmd)}</code>`,
-    `Pairing Token: <code>${esc(pairingToken)}</code>`,
     "",
-    "После bootstrap запусти:",
+    "2. После bootstrap запусти:",
     "<code>npm run dev</code>",
     "",
-    `TMA URL: ${renderLink(tmaUrl)}`,
-    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    "Ссылки:",
     `Preview URL: ${renderLink(previewUrl)}`,
+    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
 

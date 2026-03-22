@@ -43,7 +43,9 @@ describe("bot messages", () => {
     expect(message).toContain("https://t.me/rustgpt_bot/test?startapp=demo-app");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("https://example.com/preview/demo-app");
-    expect(message).toContain("Pairing Token:");
+    expect(message).not.toContain("Pairing Token:");
+    expect(message).toContain("1. Запусти bootstrap-команду локально:");
+    expect(message).toContain("2. После bootstrap запусти:");
   });
 
   it("includes TMA and preview links in launchMessage", () => {
