@@ -253,7 +253,7 @@ describe("Express server", () => {
       .redirects(0);
 
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe("http://localhost:3000/preview/demo-app?tgWebAppStartParam=demo-app&foo=bar");
+    expect(res.headers.location).toBe("https://spawn-dock.w3voice.net/preview/demo-app?tgWebAppStartParam=demo-app&foo=bar");
   });
 
   it("GET /tma returns 400 when project slug is missing", async () => {

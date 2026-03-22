@@ -9,6 +9,6 @@ output "ssh_command" {
 }
 
 output "mcp_url" {
-  description = "MCP API base URL (HTTP on port 80 via Caddy)"
-  value       = "http://${hcloud_server.mcp.ipv4_address}"
+  description = "MCP API base URL"
+  value       = var.public_origin
 }
