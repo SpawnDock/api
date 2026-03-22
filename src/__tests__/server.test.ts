@@ -138,6 +138,62 @@ describe("Express server", () => {
     expect(claimed.body.launchUrl).toBeTruthy();
   });
 
+  it("POST /api/pairing/inspect returns project metadata without consuming the token", async () => {
+    const app = createApp(createRuntime());
+
+    const created = await request(app)
+      .post("/api/projects")
+      .set(botHeaders)
+      .send({ title: "Test App", ownerTelegramId: 42 });
+
+    expect(created.status).toBe(201);
+    expect(created.body.pairingToken.token).toBeTruthy();
+
+    const inspected = await request(app)
+      .post("/api/pairing/inspect")
+      .send({ token: created.body.pairingToken.token });
+
+    expect(inspected.status).toBe(200);
+    expect(inspected.body.projectId).toBe(created.body.project.id);
+    expect(inspected.body.projectSlug).toBe(created.body.project.slug);
+    expect(inspected.body.expiresAt).toBe(created.body.pairingToken.expiresAt);
+
+    const claimed = await request(app)
+      .post("/v1/bootstrap/claim")
+      .send({ token: created.body.pairingToken.token });
+
+    expect(claimed.status).toBe(201);
+    expect(claimed.body.projectSlug).toBe(created.body.project.slug);
+  });
+
+  it("POST /v1/bootstrap/claim replays the same credential when the token was already claimed", async () => {
+    const app = createApp({
+      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
+      connectionsBySlug: new Map(),
+      pendingResponses: new Map(),
+    });
+
+    const created = await request(app)
+      .post("/api/projects")
+      .set(botHeaders)
+      .send({ title: "Replay App", ownerTelegramId: 42 });
+
+    const firstClaim = await request(app)
+      .post("/v1/bootstrap/claim")
+      .send({ token: created.body.pairingToken.token });
+
+    const secondClaim = await request(app)
+      .post("/v1/bootstrap/claim")
+      .send({ token: created.body.pairingToken.token });
+
+    expect(firstClaim.status).toBe(201);
+    expect(secondClaim.status).toBe(201);
+    expect(secondClaim.body.projectId).toBe(firstClaim.body.projectId);
+    expect(secondClaim.body.projectSlug).toBe(firstClaim.body.projectSlug);
+    expect(secondClaim.body.deviceSecret).toBe(firstClaim.body.deviceSecret);
+    expect(secondClaim.body.mcpApiKey).toBe(firstClaim.body.mcpApiKey);
+  });
+
   it("POST /api/projects requires bot authorization", async () => {
     const app = createApp(createRuntime());
 

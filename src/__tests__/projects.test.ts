@@ -78,12 +78,17 @@ describe("claimPairingToken", () => {
     expect("error" in result && result.error).toBe("TokenNotFound");
   });
 
-  it("rejects already claimed token", () => {
+  it("replays the existing device credential for an already claimed token", () => {
     const { state, pairingToken } = createProject(emptyState(), { title: "Test" });
     const first = claimPairingToken(state, pairingToken.token);
     if ("error" in first) throw new Error("should not fail");
     const second = claimPairingToken(first.state, pairingToken.token);
-    expect("error" in second && second.error).toBe("TokenAlreadyClaimed");
+    expect("error" in second).toBe(false);
+    if (!("error" in second)) {
+      expect(second.deviceCredential.id).toBe(first.deviceCredential.id);
+      expect(second.deviceCredential.secret).toBe(first.deviceCredential.secret);
+      expect(second.mcpApiKey).toBe(first.mcpApiKey);
+    }
   });
 });
 
