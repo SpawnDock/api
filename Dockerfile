@@ -4,6 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY src/ ./src/
+COPY knowledge/ ./knowledge/
 RUN npm run build
 
 FROM node:20-alpine
@@ -11,5 +12,6 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --production
 COPY --from=build /app/dist/ ./dist/
+COPY --from=build /app/knowledge/ ./knowledge/
 EXPOSE 3000
 CMD ["node", "dist/index.js"]

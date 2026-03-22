@@ -7,6 +7,8 @@ services:
       - "3000:3000"
     env_file:
       - .env
+    volumes:
+      - ./data/state:/app/.spawndock
     restart: unless-stopped
 
   bot:
@@ -17,7 +19,7 @@ services:
     env_file:
       - .env
     environment:
-      - CONTROL_PLANE_URL=http://mcp-server:3000
+      - CONTROL_PLANE_URL=${PUBLIC_ORIGIN}
     restart: unless-stopped
     depends_on:
       - mcp-server

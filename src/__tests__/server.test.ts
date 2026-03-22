@@ -22,15 +22,15 @@ import { createApp } from "../server.js";
 const now = new Date().toISOString();
 const botHeaders = { "x-spawndock-bot-secret": "spawndock-dev-bot-secret" };
 
-function createRuntime() {
+function createRuntime(): Runtime {
   return {
     state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
     connectionsBySlug: new Map(),
     pendingResponses: new Map(),
-  } satisfies Runtime;
+  };
 }
 
-function createAuthorizedRuntime() {
+function createAuthorizedRuntime(): Runtime {
   return {
     ...createRuntime(),
     state: {
@@ -47,7 +47,7 @@ function createAuthorizedRuntime() {
       }],
       tunnelSessions: [],
     },
-  } satisfies Runtime;
+  };
 }
 
 const authorizedHeaders = {
