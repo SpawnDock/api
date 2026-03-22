@@ -52,11 +52,12 @@ PUBLIC_ORIGIN=http://localhost:3000
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_BOT_USERNAME=rustgpt_bot
 TELEGRAM_MINI_APP_SHORT_NAME=test
-CONTROL_PLANE_URL=http://localhost:3000
+CONTROL_PLANE_URL=http://mcp-server:3000
 BOT_POLL_TIMEOUT=25
 ```
 
 `TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/test?startapp=<slug>`.
+В Docker Compose production бот должен обращаться к API по внутреннему адресу `http://mcp-server:3000`, а `PUBLIC_ORIGIN` должен оставаться внешним URL, который видит пользователь.
 
 Экспериментальный режим Qwen Code backend:
 - `QWEN_MODE=cli` переключает поиск с HTTP/OpenRouter на локальный `qwen` CLI.

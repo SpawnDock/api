@@ -280,4 +280,4 @@ curl -N http://IP:3000/sse
 | `TUNNEL_PATH` | Путь WebSocket tunnel | `/tunnel/connect` |
 | `PREVIEW_PREFIX` | Префикс preview URL | `/preview` |
 | `REQUEST_TIMEOUT_MS` | Таймаут tunnel proxy | `15000` |
-| `CONTROL_PLANE_URL` | URL control plane (для бота) | `http://localhost:3000` |
+| `CONTROL_PLANE_URL` | Внутренний URL control plane для bot container | `http://mcp-server:3000` |
