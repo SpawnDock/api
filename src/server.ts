@@ -12,6 +12,7 @@ import { config } from "./config.js";
 import { projectRoutes } from "./routes/projects.js";
 import { previewRoutes } from "./routes/preview.js";
 import { tmaRoutes } from "./routes/tma.js";
+import { authenticateMcpRequest } from "./mcp-auth.js";
 import type { Runtime } from "./types.js";
 
 const SSE_PADDING = `:${" ".repeat(2048)}\n\n`;
@@ -105,6 +106,19 @@ export function createApp(runtime: Runtime): Application {
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+  app.use((req, res, next) => {
+    if (!isProtectedMcpPath(req.path)) {
+      return next();
+    }
+
+    if (authenticateMcpRequest(runtime.state, req.headers) !== null) {
+      return next();
+    }
+
+    res.setHeader("www-authenticate", 'Bearer realm="spawndock-mcp"');
+    res.status(401).json({ error: "mcp_unauthorized" });
   });
 
   // Mount JSON parsing only for control-plane API routes.
@@ -227,4 +241,12 @@ function jsonRpcError(message: string) {
     },
     id: null,
   };
+}
+
+function isProtectedMcpPath(path: string): boolean {
+  return path === "/mcp" ||
+    path === "/mcp/sse" ||
+    path === "/mcp/messages" ||
+    path === "/sse" ||
+    path === "/messages";
 }
