@@ -8,6 +8,8 @@ COPY knowledge/ ./knowledge/
 RUN npm run build
 
 FROM node:20-alpine
+# docker CLI: used when QWEN_MODE=container (docker run against mounted /var/run/docker.sock)
+RUN apk add --no-cache docker-cli
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --production

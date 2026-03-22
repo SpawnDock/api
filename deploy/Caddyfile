@@ -1,0 +1,7 @@
+# Managed by operators: set PUBLIC_HOST in docker-compose.https.yml (env).
+# TLS: Caddy obtains and renews certificates automatically for PUBLIC_HOST.
+
+{$PUBLIC_HOST} {
+	encode gzip zstd
+	reverse_proxy mcp-server:3000
+}

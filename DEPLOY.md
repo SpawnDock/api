@@ -1,5 +1,7 @@
 # Развертывание SpawnDock MCP на Hetzner VPS
 
+Операторский чеклист по Docker Compose, `QWEN_MODE=container`, Docker socket и **HTTPS (Caddy)** — в **[OPERATOR.md](./OPERATOR.md)**. В firewall Hetzner открыты порты **22, 3000, 80, 443** (80/443 нужны для Let’s Encrypt и публичного HTTPS).
+
 ## Что разворачивается
 
 Одна VPS на Hetzner (CX22: 2 vCPU, 4 GB RAM, 40 GB диск) с двумя сервисами:
@@ -189,7 +191,7 @@ cloud-init:
 │  │  └─────────────────────────┘  │  │
 │  └───────────────────────────────┘  │
 │                                     │
-│  Firewall: 22 (SSH), 3000 (HTTP)    │
+│  Firewall: 22 (SSH), 3000 (HTTP), 80/443 (HTTPS) │
 └─────────────────────────────────────┘
          │
          │  Qwen запросы

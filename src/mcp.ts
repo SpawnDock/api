@@ -1,12 +1,99 @@
 // src/mcp.ts
+import { resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { queryQwen } from "./qwen/client.js";
 import { config } from "./config.js";
-import { searchLocalKnowledge, searchLocalKnowledgeContext } from "./local-search.js";
-import { queryQwenCode } from "./qwen/code.js";
+import { getKnowledgeRootDir, searchLocalKnowledge, searchLocalKnowledgeContext } from "./local-search.js";
+import { buildQwenCodePrompt, extractQwenCodeResult, queryQwenCode } from "./qwen/code.js";
+import {
+  runQwenSearchInContainer,
+  QwenContainerError,
+  createCorrelationId,
+} from "./qwen/container-runner.js";
+import { sanitizeSearchResultSources } from "./qwen/source-guard.js";
+import type { SearchResult } from "./qwen/parser.js";
 
 const MAX_QUERY_LENGTH = 2000;
+
+function buildContainerEnvAllowlist(): Array<{ hostName: string; value: string }> {
+  const list: Array<{ hostName: string; value: string }> = [];
+  if (config.qwenCodeAuthType === "qwen-oauth") {
+    list.push({ hostName: "QWEN_OAUTH", value: "true" });
+  }
+  for (const key of ["HF_TOKEN", "OPENAI_API_KEY", "OPENROUTER_KEY"] as const) {
+    const v = process.env[key];
+    if (v) list.push({ hostName: key, value: v });
+  }
+  return list;
+}
+
+function knowledgeHostPathAbs(): string {
+  const override = config.qwenKnowledgeHostPath.trim();
+  if (config.qwenMode === "container") {
+    if (override.length === 0) {
+      throw new Error(
+        "QWEN_KNOWLEDGE_HOST_PATH must be set when QWEN_MODE=container (absolute path on the Docker host to the knowledge directory)",
+      );
+    }
+    return resolve(override);
+  }
+  return override.length > 0 ? resolve(override) : getKnowledgeRootDir();
+}
+
+async function runKnowledgeSearch(query: string): Promise<SearchResult> {
+  const knowledgeRoot = knowledgeHostPathAbs();
+  const matches = searchLocalKnowledgeContext(query);
+
+  if (config.qwenMode === "container") {
+    const correlationId = createCorrelationId();
+    try {
+      const prompt = buildQwenCodePrompt(query, matches);
+      const stdout = await runQwenSearchInContainer(
+        {
+          image: config.qwenContainerImage,
+          runtime: config.qwenContainerRuntime,
+          hostKnowledgePath: knowledgeRoot,
+          containerCorpusPath: config.qwenContainerCorpusPath,
+          prompt,
+          timeoutMs: config.qwenTimeoutMs,
+          maxStdoutBytes: config.qwenContainerMaxStdoutBytes,
+          maxStderrBytes: config.qwenContainerMaxStderrBytes,
+          envAllowlist: buildContainerEnvAllowlist(),
+        },
+        correlationId,
+      );
+      const parsed = extractQwenCodeResult(stdout);
+      return sanitizeSearchResultSources(parsed, knowledgeRoot);
+    } catch (err) {
+      if (err instanceof QwenContainerError) throw err;
+      throw new QwenContainerError(
+        err instanceof Error ? err.message : String(err),
+        correlationId,
+      );
+    }
+  }
+
+  if (config.qwenMode === "cli") {
+    const parsed = await queryQwenCode(query, matches, {
+      command: config.qwenCodeCommand,
+      timeoutMs: config.qwenTimeoutMs,
+      cwd: config.qwenCodeCwd,
+      authType: config.qwenCodeAuthType,
+    });
+    return sanitizeSearchResultSources(parsed, knowledgeRoot);
+  }
+
+  const parsed = await queryQwen(query, {
+    apiUrl: config.openrouterApiKey
+      ? "https://openrouter.ai/api"
+      : config.qwenApiUrl,
+    apiKey: config.openrouterApiKey || undefined,
+    model: config.openrouterApiKey ? config.openrouterModel : undefined,
+    timeoutMs: config.qwenTimeoutMs,
+  });
+  return sanitizeSearchResultSources(parsed, knowledgeRoot);
+}
 
 export function createMcpServer(): McpServer {
   const server = new McpServer({
@@ -21,7 +108,6 @@ export function createMcpServer(): McpServer {
       query: z.string(),
     },
     async ({ query }) => {
-      // Manual validation for spec-compliant error messages
       if (!query || query.trim().length === 0 || query.length > MAX_QUERY_LENGTH) {
         return {
           content: [{
@@ -33,21 +119,7 @@ export function createMcpServer(): McpServer {
       }
 
       try {
-        const result = config.qwenMode === "cli"
-          ? await queryQwenCode(query, searchLocalKnowledgeContext(query), {
-              command: config.qwenCodeCommand,
-              timeoutMs: config.qwenTimeoutMs,
-              cwd: config.qwenCodeCwd,
-              authType: config.qwenCodeAuthType,
-            })
-          : await queryQwen(query, {
-              apiUrl: config.openrouterApiKey
-                ? "https://openrouter.ai/api"
-                : config.qwenApiUrl,
-              apiKey: config.openrouterApiKey || undefined,
-              model: config.openrouterApiKey ? config.openrouterModel : undefined,
-              timeoutMs: config.qwenTimeoutMs,
-            });
+        const result = await runKnowledgeSearch(query);
 
         return {
           content: [{
@@ -55,7 +127,20 @@ export function createMcpServer(): McpServer {
             text: JSON.stringify(result, null, 2),
           }],
         };
-      } catch (err: any) {
+      } catch (err: unknown) {
+        if (err instanceof QwenContainerError) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                error: err.message,
+                correlationId: err.correlationId,
+              }),
+            }],
+            isError: true,
+          };
+        }
+
         if (shouldUseLocalFallback(err)) {
           const fallback = searchLocalKnowledge(query);
 
@@ -67,16 +152,17 @@ export function createMcpServer(): McpServer {
           };
         }
 
-        const message = err.message.includes("timeout")
+        const message = err instanceof Error ? err.message : String(err);
+        const display = message.includes("timeout")
           ? "Search timeout"
-          : err.message.includes("Qwen API")
+          : message.includes("Qwen API")
             ? "Knowledge service unavailable"
-            : err.message;
+            : message;
 
         return {
           content: [{
             type: "text" as const,
-            text: JSON.stringify({ error: message }),
+            text: JSON.stringify({ error: display }),
           }],
           isError: true,
         };

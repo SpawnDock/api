@@ -9,15 +9,32 @@ const { mockSearchLocalKnowledge } = vi.hoisted(() => ({
   mockSearchLocalKnowledge: vi.fn(),
 }));
 
+const { mockRunQwenSearchInContainer } = vi.hoisted(() => ({
+  mockRunQwenSearchInContainer: vi.fn(),
+}));
+
 vi.mock("../qwen/client.js", () => ({
   queryQwen: mockQueryQwen,
 }));
 
-vi.mock("../local-search.js", () => ({
-  searchLocalKnowledge: mockSearchLocalKnowledge,
-}));
+vi.mock("../local-search.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../local-search.js")>();
+  return {
+    ...actual,
+    searchLocalKnowledge: mockSearchLocalKnowledge,
+  };
+});
+
+vi.mock("../qwen/container-runner.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../qwen/container-runner.js")>();
+  return {
+    ...actual,
+    runQwenSearchInContainer: mockRunQwenSearchInContainer,
+  };
+});
 
 import { createMcpServer } from "../mcp.js";
+import { QwenContainerError } from "../qwen/container-runner.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
@@ -34,11 +51,13 @@ async function createConnectedClient() {
 
 describe("MCP search tool", () => {
   beforeEach(() => {
+    vi.stubEnv("QWEN_MODE", "http");
     vi.clearAllMocks();
     mockSearchLocalKnowledge.mockReturnValue({
       answer: "Local knowledge base fallback results:\n- guides/testing-tma.md (Testing): Use Playwright",
       sources: [{ file: "guides/testing-tma.md", section: "Testing" }],
     });
+    mockRunQwenSearchInContainer.mockReset();
   });
 
   it("server is defined with correct name", () => {
@@ -60,7 +79,7 @@ describe("MCP search tool", () => {
     expect(content).toHaveLength(1);
     const parsed = JSON.parse(content[0].text);
     expect(parsed.answer).toBe("Use TMA SDK v2");
-    expect(parsed.sources).toContain("docs/setup.md");
+    expect(parsed.sources.map((s: { file: string }) => s.file)).toContain("docs/setup.md");
   });
 
   it("empty query returns spec-compliant error", async () => {
@@ -129,5 +148,73 @@ describe("MCP search tool", () => {
     const parsed = JSON.parse(content[0].text);
     expect(parsed.answer).toContain("Local knowledge base fallback results");
     expect(parsed.sources[0].file).toBe("guides/testing-tma.md");
+  });
+});
+
+describe("MCP search tool (QWEN_MODE=container)", () => {
+  beforeEach(() => {
+    vi.stubEnv("QWEN_MODE", "container");
+    vi.stubEnv("QWEN_KNOWLEDGE_HOST_PATH", "/tmp/spawndock-test-knowledge");
+    vi.clearAllMocks();
+    mockRunQwenSearchInContainer.mockResolvedValue(
+      JSON.stringify([
+        {
+          type: "result",
+          result: JSON.stringify({
+            answer: "from container",
+            sources: [{ file: "guides/testing-tma.md", section: "Testing" }],
+          }),
+        },
+      ]),
+    );
+  });
+
+  it("returns parsed container stdout as search result", async () => {
+    const client = await createConnectedClient();
+    const result = await client.callTool({ name: "search", arguments: { query: "telegram mini app" } });
+
+    expect(result.isError).toBeFalsy();
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
+    expect(parsed.answer).toBe("from container");
+    expect(parsed.sources[0].file).toBe("guides/testing-tma.md");
+    expect(mockRunQwenSearchInContainer).toHaveBeenCalled();
+  });
+
+  it("returns correlation id when container runner fails", async () => {
+    mockRunQwenSearchInContainer.mockRejectedValueOnce(
+      new QwenContainerError("Search timeout", "corr-mcp-1"),
+    );
+
+    const client = await createConnectedClient();
+    const result = await client.callTool({ name: "search", arguments: { query: "telegram mini app" } });
+
+    expect(result.isError).toBe(true);
+    const content = result.content as ContentItem[];
+    const parsed = JSON.parse(content[0].text);
+    expect(parsed.error).toBe("Search timeout");
+    expect(parsed.correlationId).toBe("corr-mcp-1");
+  });
+
+  it("second search still works after a container error", async () => {
+    mockRunQwenSearchInContainer
+      .mockRejectedValueOnce(new QwenContainerError("fail once", "c1"))
+      .mockResolvedValueOnce(
+        JSON.stringify([
+          {
+            type: "result",
+            result: JSON.stringify({ answer: "ok", sources: [] }),
+          },
+        ]),
+      );
+
+    const client = await createConnectedClient();
+    const first = await client.callTool({ name: "search", arguments: { query: "a" } });
+    expect(first.isError).toBe(true);
+
+    const second = await client.callTool({ name: "search", arguments: { query: "b" } });
+    expect(second.isError).toBeFalsy();
+    const parsed = JSON.parse((second.content as ContentItem[])[0].text);
+    expect(parsed.answer).toBe("ok");
   });
 });

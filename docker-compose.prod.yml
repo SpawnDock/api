@@ -1,14 +1,41 @@
+# Production stack: MCP + control plane + Telegram bot.
+# Optional HTTPS: docker compose -f docker-compose.prod.yml -f docker-compose.https.yml up -d --build
+# See OPERATOR.md for QWEN_MODE=container (Docker socket + qwen-search image).
+
+name: spawndock-api
+
 services:
+  # One-shot build so `spawndock/qwen-search:prod` exists before mcp-server runs `docker run`.
+  qwen-search:
+    build:
+      context: .
+      dockerfile: docker/qwen-search/Dockerfile
+    image: spawndock/qwen-search:prod
+    restart: "no"
+    command: ["sh", "-c", "exit 0"]
+
   mcp-server:
     build:
       context: .
       dockerfile: Dockerfile
+    # Root allows docker.sock access for QWEN_MODE=container; see OPERATOR.md to harden with DOCKER_GID.
+    user: "0:0"
     ports:
       - "3000:3000"
     env_file:
       - .env
+    environment:
+      QWEN_CONTAINER_IMAGE: spawndock/qwen-search:prod
+      # Host-absolute path to this repo's knowledge/ (required for QWEN_MODE=container bind mounts)
+      QWEN_KNOWLEDGE_HOST_PATH: ${QWEN_KNOWLEDGE_HOST_PATH:-}
     volumes:
       - ./data/state:/app/.spawndock
+      # Host knowledge tree (same path must be passed to docker -v for QWEN_MODE=container)
+      - ./knowledge:/app/knowledge:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      qwen-search:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   bot:
@@ -22,4 +49,5 @@ services:
       - CONTROL_PLANE_URL=http://mcp-server:3000
     restart: unless-stopped
     depends_on:
-      - mcp-server
+      mcp-server:
+        condition: service_started

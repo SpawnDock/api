@@ -58,10 +58,13 @@ BOT_POLL_TIMEOUT=25
 
 `TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/tma?startapp=<slug>`.
 
-Экспериментальный режим Qwen Code backend:
-- `QWEN_MODE=cli` переключает поиск с HTTP/OpenRouter на локальный `qwen` CLI.
-- `QWEN_CODE_COMMAND` задаёт путь до бинаря Qwen Code.
-- `QWEN_CODE_AUTH_TYPE=qwen-oauth` ожидает OAuth credentials в `~/.qwen/oauth_creds.json`.
+Режимы Qwen / поиска по базе знаний:
+
+- `QWEN_MODE=http` (по умолчанию) — запрос к HTTP API (`QWEN_API_URL` или OpenRouter при `OPENROUTER_KEY`).
+- `QWEN_MODE=cli` — локальный бинарь `qwen` на машине, где запущен API (`QWEN_CODE_COMMAND`, `QWEN_CODE_CWD`, `QWEN_CODE_AUTH_TYPE`).
+- `QWEN_MODE=container` — каждый поиск вызывает `docker`/`podman run` с образом `QWEN_CONTAINER_IMAGE`; каталог `knowledge/` монтируется **только для чтения** в `QWEN_CONTAINER_CORPUS_PATH`. Сборка образа, пример `docker run` и обновление корпуса без пересборки: [docker/qwen-search/README.md](docker/qwen-search/README.md). Переменные `QWEN_CONTAINER_*` и опционально `QWEN_KNOWLEDGE_HOST_PATH` — в `.env.example`.
+
+Для `cli`: `QWEN_CODE_AUTH_TYPE=qwen-oauth` ожидает OAuth credentials в `~/.qwen/oauth_creds.json`.
 
 ## Запуск (разработка)
 

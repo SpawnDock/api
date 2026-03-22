@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SearchResult } from "./qwen/parser.js";
@@ -15,8 +15,24 @@ interface RankedDocument {
   snippet: string;
 }
 
-const KNOWLEDGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../knowledge");
+export const KNOWLEDGE_ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../knowledge");
+
+const KNOWLEDGE_DIR = KNOWLEDGE_ROOT_DIR;
 const MAX_RESULTS = 5;
+const MAX_KNOWLEDGE_FILE_BYTES = 2 * 1024 * 1024;
+
+export function getKnowledgeRootDir(): string {
+  return KNOWLEDGE_ROOT_DIR;
+}
+
+/** Lists `.md` files under `rootDir` (for tests and diagnostics); skips symlinks and oversized files. */
+export function listKnowledgeMarkdownRelPaths(rootDir: string): string[] {
+  try {
+    return walkKnowledgeTree(rootDir).map((p) => relative(rootDir, p).replaceAll("\\", "/"));
+  } catch {
+    return [];
+  }
+}
 const MIN_TOKEN_LENGTH = 2;
 const STOP_WORDS = new Set([
   "a",
@@ -122,10 +138,23 @@ export function tokenizeQuery(query: string): ReadonlyArray<string> {
 }
 
 function loadKnowledgeDocuments(dir = KNOWLEDGE_DIR): ReadonlyArray<KnowledgeDocument> {
-  return walkKnowledgeTree(dir).map((filePath) => ({
-    file: relative(dir, filePath).replaceAll("\\", "/"),
-    content: readFileSync(filePath, "utf8"),
-  }));
+  let paths: ReadonlyArray<string>;
+  try {
+    paths = walkKnowledgeTree(dir);
+  } catch {
+    return [];
+  }
+
+  return paths.flatMap((filePath) => {
+    try {
+      return [{
+        file: relative(dir, filePath).replaceAll("\\", "/"),
+        content: readFileSync(filePath, "utf8"),
+      }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 function walkKnowledgeTree(dir: string): ReadonlyArray<string> {
@@ -135,12 +164,25 @@ function walkKnowledgeTree(dir: string): ReadonlyArray<string> {
   for (const entry of entries) {
     const fullPath = join(dir, entry.name);
 
+    if (entry.isSymbolicLink()) {
+      continue;
+    }
+
     if (entry.isDirectory()) {
       files.push(...walkKnowledgeTree(fullPath));
       continue;
     }
 
     if (entry.isFile() && extname(entry.name) === ".md") {
+      let size = 0;
+      try {
+        size = statSync(fullPath).size;
+      } catch {
+        continue;
+      }
+      if (size > MAX_KNOWLEDGE_FILE_BYTES) {
+        continue;
+      }
       files.push(fullPath);
     }
   }

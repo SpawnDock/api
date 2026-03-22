@@ -19,6 +19,7 @@ BOT_CONTROL_PLANE_URL="http://mcp-server:3000"
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP_ARCHIVE="$(mktemp /tmp/spawndock-api.XXXXXX.tar.gz)"
+TMP_ENV="$(mktemp /tmp/spawndock-api.env.XXXXXX)"
 
 tar \
   --exclude=".git" \
@@ -29,7 +30,7 @@ tar \
   .
 
 cleanup() {
-  rm -f "$TMP_ARCHIVE"
+  rm -f "$TMP_ARCHIVE" "$TMP_ENV"
 }
 trap cleanup EXIT
 
@@ -37,10 +38,7 @@ SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
 SSH="sshpass -p '$SSH_PASSWORD' ssh ${SSH_OPTS[*]} $SSH_USER@$SSH_HOST"
 SCP="sshpass -p '$SSH_PASSWORD' scp ${SSH_OPTS[*]}"
 
-eval "$SSH 'mkdir -p $TARGET_DIR/data/state'"
-eval "$SCP '$TMP_ARCHIVE' $SSH_USER@$SSH_HOST:$TARGET_DIR/release.tar.gz"
-eval "$SSH 'cd $TARGET_DIR && tar -xzf release.tar.gz && rm -f release.tar.gz'"
-eval "$SSH \"cat > $TARGET_DIR/.env <<'EOF'
+cat > "$TMP_ENV" <<EOF
 PORT=3000
 PUBLIC_ORIGIN=$PUBLIC_ORIGIN
 STATE_FILE=/app/.spawndock/state.json
@@ -52,12 +50,23 @@ CONTROL_PLANE_URL=$BOT_CONTROL_PLANE_URL
 BOT_POLL_TIMEOUT=25
 RATE_LIMIT_RPS=10
 QWEN_MODE=http
-QWEN_API_URL=http://localhost:8080
+QWEN_API_URL=https://router.huggingface.co/hf-inference/v1
 QWEN_TIMEOUT_MS=60000
 QWEN_CODE_COMMAND=qwen
 QWEN_CODE_AUTH_TYPE=qwen-oauth
-EOF\""
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml up -d --build'"
-eval "$SSH 'curl -fsS $PUBLIC_ORIGIN/health'"
+QWEN_CONTAINER_IMAGE=spawndock/qwen-search:prod
+QWEN_KNOWLEDGE_HOST_PATH=${TARGET_DIR}/knowledge
+HF_TOKEN=
+EOF
 
-echo "Deployed SpawnDock API to $PUBLIC_ORIGIN"
+eval "$SSH 'mkdir -p $TARGET_DIR/data/state'"
+eval "$SCP '$TMP_ARCHIVE' $SSH_USER@$SSH_HOST:$TARGET_DIR/release.tar.gz"
+eval "$SCP '$TMP_ENV' $SSH_USER@$SSH_HOST:$TARGET_DIR/.env"
+eval "$SSH 'chmod 0600 $TARGET_DIR/.env'"
+eval "$SSH 'cd $TARGET_DIR && tar -xzf release.tar.gz && rm -f release.tar.gz'"
+eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml up -d --build'"
+
+HEALTH_URL="${PUBLIC_ORIGIN%/}/health"
+eval "$SSH 'curl -fsS $HEALTH_URL'"
+
+echo "Deployed SpawnDock API to $PUBLIC_ORIGIN (health: $HEALTH_URL)"

@@ -32,6 +32,20 @@ resource "hcloud_firewall" "mcp" {
     port      = "3000"
     source_ips = ["0.0.0.0/0", "::/0"]
   }
+
+  rule {
+    direction = "in"
+    protocol  = "tcp"
+    port      = "80"
+    source_ips = ["0.0.0.0/0", "::/0"]
+  }
+
+  rule {
+    direction = "in"
+    protocol  = "tcp"
+    port      = "443"
+    source_ips = ["0.0.0.0/0", "::/0"]
+  }
 }
 
 resource "hcloud_server" "mcp" {

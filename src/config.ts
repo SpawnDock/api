@@ -1,14 +1,35 @@
 // src/config.ts
+function readQwenMode(): "http" | "cli" | "container" {
+  const raw = (process.env.QWEN_MODE || "http").toLowerCase();
+  if (raw === "cli" || raw === "container") return raw;
+  return "http";
+}
+
+function readContainerRuntime(): "docker" | "podman" {
+  const raw = (process.env.QWEN_CONTAINER_RUNTIME || "docker").toLowerCase();
+  return raw === "podman" ? "podman" : "docker";
+}
+
 export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
   botSecret: process.env.SPAWNDOCK_BOT_SECRET || "spawndock-dev-bot-secret",
   rateLimitRps: parseInt(process.env.RATE_LIMIT_RPS || "10", 10),
-  qwenMode: process.env.QWEN_MODE || "http",
+  get qwenMode() {
+    return readQwenMode();
+  },
   qwenApiUrl: process.env.QWEN_API_URL || "http://localhost:8080",
   qwenTimeoutMs: parseInt(process.env.QWEN_TIMEOUT_MS || "60000", 10),
   qwenCodeCommand: process.env.QWEN_CODE_COMMAND || "qwen",
   qwenCodeCwd: process.env.QWEN_CODE_CWD || process.cwd(),
   qwenCodeAuthType: (process.env.QWEN_CODE_AUTH_TYPE || "qwen-oauth") as "qwen-oauth" | "openai",
+  qwenContainerImage: process.env.QWEN_CONTAINER_IMAGE || "spawndock/qwen-search:local",
+  qwenContainerRuntime: readContainerRuntime(),
+  qwenContainerCorpusPath: process.env.QWEN_CONTAINER_CORPUS_PATH || "/corpus",
+  get qwenKnowledgeHostPath() {
+    return process.env.QWEN_KNOWLEDGE_HOST_PATH || "";
+  },
+  qwenContainerMaxStdoutBytes: parseInt(process.env.QWEN_CONTAINER_MAX_STDOUT_BYTES || "524288", 10),
+  qwenContainerMaxStderrBytes: parseInt(process.env.QWEN_CONTAINER_MAX_STDERR_BYTES || "65536", 10),
   hfToken: process.env.HF_TOKEN || "",
   qwenModel: process.env.QWEN_MODEL || "qwen3-coder",
   openrouterApiKey: process.env.OPENROUTER_KEY || "",

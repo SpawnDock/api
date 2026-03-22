@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { rankDocuments, searchLocalKnowledge, tokenizeQuery } from "../local-search.js";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import {
+  listKnowledgeMarkdownRelPaths,
+  rankDocuments,
+  searchLocalKnowledge,
+  tokenizeQuery,
+} from "../local-search.js";
 
 describe("tokenizeQuery", () => {
   it("drops short tokens and stop words", () => {
@@ -42,5 +50,22 @@ describe("searchLocalKnowledge", () => {
         section: "Testing",
       },
     ]);
+  });
+});
+
+describe("listKnowledgeMarkdownRelPaths", () => {
+  it("lists markdown files but skips symlinked entries", () => {
+    const root = mkdtempSync(join(tmpdir(), "kb-symlink-"));
+    try {
+      mkdirSync(join(root, "guides"));
+      const realPath = join(root, "guides", "real.md");
+      writeFileSync(realPath, "# Real\ncontent here");
+      symlinkSync(realPath, join(root, "guides", "link.md"));
+
+      const paths = listKnowledgeMarkdownRelPaths(root).sort();
+      expect(paths).toEqual(["guides/real.md"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
