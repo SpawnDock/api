@@ -29,13 +29,6 @@ resource "hcloud_firewall" "mcp" {
   rule {
     direction = "in"
     protocol  = "tcp"
-    port      = "3000"
-    source_ips = ["0.0.0.0/0", "::/0"]
-  }
-
-  rule {
-    direction = "in"
-    protocol  = "tcp"
     port      = "80"
     source_ips = ["0.0.0.0/0", "::/0"]
   }
@@ -58,10 +51,11 @@ resource "hcloud_server" "mcp" {
   firewall_ids = [hcloud_firewall.mcp.id]
 
   user_data = templatefile("${path.module}/cloud-init.yml.tpl", {
-    hf_token                    = var.hf_token
-    telegram_bot_token          = var.telegram_bot_token
-    telegram_bot_username       = var.telegram_bot_username
+    hf_token                     = var.hf_token
+    telegram_bot_token           = var.telegram_bot_token
+    telegram_bot_username        = var.telegram_bot_username
     telegram_mini_app_short_name = var.telegram_mini_app_short_name
-    public_origin               = var.public_origin
+    public_origin                = var.public_origin
+    public_host                  = var.public_host
   })
 }

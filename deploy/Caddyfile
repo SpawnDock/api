@@ -1,5 +1,6 @@
-# Managed by operators: set PUBLIC_HOST in docker-compose.https.yml (env).
-# TLS: Caddy obtains and renews certificates automatically for PUBLIC_HOST.
+# Site address comes from PUBLIC_HOST in `.env` (same file as the rest of the stack).
+# Use :80 for plain HTTP on all interfaces, or a hostname (e.g. api.example.com) for automatic HTTPS (Let's Encrypt).
+# See OPERATOR.md.
 
 {$PUBLIC_HOST} {
 	encode gzip zstd

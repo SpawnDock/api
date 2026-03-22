@@ -49,6 +49,8 @@ QWEN_CODE_COMMAND=qwen
 QWEN_CODE_AUTH_TYPE=qwen-oauth
 PUBLIC_ORIGIN=http://localhost:3000
 
+# Продакшен с docker-compose.prod.yml: см. .env.example — PUBLIC_HOST (:80 или FQDN), PUBLIC_ORIGIN без :3000 (наружу 80/443 через Caddy).
+
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_BOT_USERNAME=rustgpt_bot
 TELEGRAM_MINI_APP_SHORT_NAME=tma
@@ -97,6 +99,8 @@ docker compose up -d
 - `qwen` — Qwen Code с примонтированной `knowledge/`
 
 Qwen стартует долго (загрузка модели). Сервер ждёт готовности через healthcheck.
+
+**Продакшен на VPS:** `docker compose -f docker-compose.prod.yml` — MCP, бот, сборка образа поиска и **Caddy** на портах **80/443**; наружу порт 3000 не пробрасывается. Скопируйте `.env` из `.env.example`, задайте `PUBLIC_HOST` и остальные переменные; подробности — [OPERATOR.md](./OPERATOR.md).
 
 ## Тесты
 

@@ -1,6 +1,7 @@
-# Production stack: MCP + control plane + Telegram bot.
-# Optional HTTPS: docker compose -f docker-compose.prod.yml -f docker-compose.https.yml up -d --build
-# See OPERATOR.md for QWEN_MODE=container (Docker socket + qwen-search image).
+# Production stack: MCP + control plane + Telegram bot + reverse proxy (Caddy).
+# External HTTP(S) on ports 80/443 only; mcp-server listens on :3000 inside the Docker network.
+# Configure Caddy via PUBLIC_HOST in `.env` (see OPERATOR.md).
+# QWEN_MODE=container: Docker socket + qwen-search image — see OPERATOR.md.
 
 name: spawndock-api
 
@@ -20,8 +21,6 @@ services:
       dockerfile: Dockerfile
     # Root allows docker.sock access for QWEN_MODE=container; see OPERATOR.md to harden with DOCKER_GID.
     user: "0:0"
-    ports:
-      - "3000:3000"
     env_file:
       - .env
     environment:
@@ -51,3 +50,24 @@ services:
     depends_on:
       mcp-server:
         condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    # Only PUBLIC_HOST is passed in (Caddyfile). Compose still reads PUBLIC_HOST from `.env` for substitution below.
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      mcp-server:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

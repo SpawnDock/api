@@ -28,6 +28,7 @@ runcmd:
       'QWEN_TIMEOUT_MS=60000' \
       'RATE_LIMIT_RPS=10' \
       'PUBLIC_ORIGIN=${public_origin}' \
+      'PUBLIC_HOST=${public_host}' \
       'TELEGRAM_BOT_TOKEN=${telegram_bot_token}' \
       'TELEGRAM_BOT_USERNAME=${telegram_bot_username}' \
       'TELEGRAM_MINI_APP_SHORT_NAME=${telegram_mini_app_short_name}' \
@@ -42,7 +43,7 @@ runcmd:
   # Smoke test
   - |
     for i in $(seq 1 15); do
-      if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
+      if curl -sf http://localhost/health > /dev/null 2>&1; then
         echo "MCP server is up" >> /var/log/cloud-init-mcp.log
         break
       fi

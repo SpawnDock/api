@@ -1,12 +1,13 @@
 # Развертывание SpawnDock MCP на Hetzner VPS
 
-Операторский чеклист по Docker Compose, `QWEN_MODE=container`, Docker socket и **HTTPS (Caddy)** — в **[OPERATOR.md](./OPERATOR.md)**. В firewall Hetzner открыты порты **22, 3000, 80, 443** (80/443 нужны для Let’s Encrypt и публичного HTTPS).
+Операторский чеклист по Docker Compose, `QWEN_MODE=container`, Docker socket и **Caddy (80/443)** — в **[OPERATOR.md](./OPERATOR.md)**. В firewall Hetzner открыты порты **22, 80, 443** (80/443 — публичный HTTP(S) и Let’s Encrypt). Порт **3000** наружу не публикуется: API доступен через Caddy.
 
 ## Что разворачивается
 
 Одна VPS на Hetzner (CX22: 2 vCPU, 4 GB RAM, 40 GB диск) с двумя сервисами:
 
-- **MCP Server** (порт 3000) — MCP бекенд + control plane + WebSocket tunnel
+- **Caddy** (порты 80/443) — reverse proxy на MCP-сервер
+- **MCP Server** (порт 3000 **только внутри** Docker-сети) — MCP бекенд + control plane + WebSocket tunnel
 - **Telegram Bot** — polling-бот для создания проектов и preview
 
 Qwen-инференс идёт через Hugging Face Inference API (не локально — нет GPU).
@@ -64,7 +65,8 @@ ssh_public_key_path = "~/.ssh/id_ed25519.pub"
 telegram_bot_token  = "123456:ABC-ВСТАВЬ_TELEGRAM_BOT_TOKEN"
 telegram_bot_username = "rustgpt_bot"
 telegram_mini_app_short_name = "test"
-public_origin       = "http://PLACEHOLDER:3000"
+public_origin       = "http://PLACEHOLDER"
+public_host         = ":80"
 ```
 
 > `public_origin` пока заглушка — обновим после получения IP.
@@ -101,7 +103,7 @@ tofu apply
 ```
 server_ip   = "1.2.3.4"
 ssh_command = "ssh root@1.2.3.4"
-mcp_url     = "http://1.2.3.4:3000"
+mcp_url     = "http://1.2.3.4"
 ```
 
 ### Шаг 5: Обнови public_origin с реальным IP
@@ -109,7 +111,8 @@ mcp_url     = "http://1.2.3.4:3000"
 Отредактируй `terraform.tfvars`:
 
 ```hcl
-public_origin = "http://1.2.3.4:3000"
+public_origin = "http://1.2.3.4"
+public_host   = ":80"
 ```
 
 Примени изменение:
@@ -144,8 +147,8 @@ docker compose -f docker-compose.prod.yml logs bot
 ### Шаг 7: Проверь что всё работает
 
 ```bash
-# Health check
-curl http://1.2.3.4:3000/health
+# Health check (через Caddy на порту 80)
+curl http://1.2.3.4/health
 # Ожидаемо: {"status":"ok"}
 
 # Проверь бота — отправь /help в Telegram
@@ -163,9 +166,10 @@ cloud-init:
     2. git clone SpawnDock/MCP → /opt/mcp
     3. Создаёт .env с токенами
     4. docker compose up --build
-        ├── mcp-server (порт 3000)
+        ├── caddy (80/443 → mcp-server:3000)
+        ├── mcp-server (внутренний :3000)
         └── bot (polling Telegram)
-    5. Smoke test: curl localhost:3000
+    5. Smoke test: curl localhost/health
 ```
 
 ## Архитектура на VPS
@@ -178,6 +182,10 @@ cloud-init:
 │  │ Docker Compose                │  │
 │  │                               │  │
 │  │  ┌─────────────────────────┐  │  │
+│  │  │ caddy (:80, :443)     │  │  │
+│  │  └───────────┬─────────────┘  │  │
+│  │              │ reverse_proxy   │  │
+│  │  ┌───────────▼─────────────┐  │  │
 │  │  │ mcp-server (:3000)      │  │  │
 │  │  │ ├─ MCP бекенд (/sse)   │  │  │
 │  │  │ ├─ Control Plane API    │  │  │
@@ -191,7 +199,7 @@ cloud-init:
 │  │  └─────────────────────────┘  │  │
 │  └───────────────────────────────┘  │
 │                                     │
-│  Firewall: 22 (SSH), 3000 (HTTP), 80/443 (HTTPS) │
+│  Firewall: 22 (SSH), 80 (HTTP), 443 (HTTPS)      │
 └─────────────────────────────────────┘
          │
          │  Qwen запросы
@@ -215,7 +223,7 @@ ssh root@IP "cd /opt/mcp && git pull && docker compose -f docker-compose.prod.ym
 ssh root@IP "cd /opt/mcp && docker compose -f docker-compose.prod.yml logs -f"
 
 # Проверить состояние проектов
-ssh root@IP "cat /opt/mcp/.spawndock/state.json | python3 -m json.tool"
+ssh root@IP "cat /opt/mcp/data/state/state.json | python3 -m json.tool"
 ```
 
 ## Удаление инфраструктуры
@@ -257,11 +265,11 @@ ssh root@IP "cd /opt/mcp && docker compose -f docker-compose.prod.yml logs bot"
 ### MCP клиент не подключается
 
 ```bash
-# Проверь что сервер отвечает
-curl http://IP:3000/health
+# Проверь что сервер отвечает (порт 80, Caddy)
+curl http://IP/health
 
 # Проверь SSE endpoint
-curl -N http://IP:3000/sse
+curl -N http://IP/sse
 ```
 
 ## Переменные окружения (справка)
@@ -274,7 +282,8 @@ curl -N http://IP:3000/sse
 | `QWEN_MODEL` | Модель для инференса | `qwen3-coder` |
 | `QWEN_TIMEOUT_MS` | Таймаут запроса к Qwen | `60000` |
 | `RATE_LIMIT_RPS` | Лимит запросов в секунду | `10` |
-| `PUBLIC_ORIGIN` | Публичный URL сервера | `http://localhost:3000` |
+| `PUBLIC_HOST` | Адрес Caddy (`:80` или FQDN для HTTPS) | `:80` |
+| `PUBLIC_ORIGIN` | Публичный URL сервера (как у клиентов) | `http://localhost` |
 | `TELEGRAM_BOT_TOKEN` | Токен Telegram бота | — |
 | `TELEGRAM_BOT_USERNAME` | Username бота для deep link | — |
 | `TELEGRAM_MINI_APP_SHORT_NAME` | Short name Mini App для deep link | — |

@@ -45,6 +45,12 @@ variable "telegram_mini_app_short_name" {
 }
 
 variable "public_origin" {
-  description = "Public origin URL for the server"
+  description = "Public origin URL for the server (e.g. http://IP or https://api.example.com — must match how users reach Caddy on 80/443)"
   type        = string
+}
+
+variable "public_host" {
+  description = "Caddy site address from .env PUBLIC_HOST: use :80 for plain HTTP on all interfaces, or the public FQDN (e.g. api.example.com) for automatic HTTPS"
+  type        = string
+  default     = ":80"
 }

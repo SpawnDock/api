@@ -12,7 +12,7 @@ SSH_PASSWORD="$3"
 TELEGRAM_BOT_TOKEN="$4"
 TELEGRAM_BOT_USERNAME="$5"
 TELEGRAM_MINI_APP_SHORT_NAME="$6"
-PUBLIC_ORIGIN="${7:-http://$SSH_HOST:3000}"
+PUBLIC_ORIGIN="${7:-http://$SSH_HOST}"
 TARGET_DIR="/srv/spawndock-api"
 BOT_SECRET="$(openssl rand -hex 24)"
 BOT_CONTROL_PLANE_URL="http://mcp-server:3000"
@@ -39,6 +39,7 @@ SSH="sshpass -p '$SSH_PASSWORD' ssh ${SSH_OPTS[*]} $SSH_USER@$SSH_HOST"
 SCP="sshpass -p '$SSH_PASSWORD' scp ${SSH_OPTS[*]}"
 
 cat > "$TMP_ENV" <<EOF
+PUBLIC_HOST=:80
 PORT=3000
 PUBLIC_ORIGIN=$PUBLIC_ORIGIN
 STATE_FILE=/app/.spawndock/state.json
