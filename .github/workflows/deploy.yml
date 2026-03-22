@@ -45,7 +45,7 @@ jobs:
           missing=()
           for name in \
             PROD_VPS_PASSWORD \
-            PROD_TELEGRAM_BOT_TOKEN \
+            PROD_TELEGRAM_BOT_TOKEN
           do
             if [[ -z "${!name}" ]]; then
               missing+=("$name")
