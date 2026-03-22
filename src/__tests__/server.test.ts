@@ -131,6 +131,7 @@ describe("Express server", () => {
     expect(claimed.body.projectId).toBeTruthy();
     expect(claimed.body.projectSlug).toBeTruthy();
     expect(claimed.body.deviceSecret).toBeTruthy();
+    expect(claimed.body.mcpApiKey).toBeTruthy();
     expect(claimed.body.controlPlaneUrl).toBeTruthy();
     expect(claimed.body.launchUrl).toBeTruthy();
   });
