@@ -4,6 +4,7 @@ import type { Runtime } from "../types.js";
 import { createProject, claimPairingToken, inspectPairingToken, resolveOwnedProjectLaunchInfo, buildLaunchUrl } from "../projects.js";
 import { saveState } from "../store.js";
 import { config } from "../config.js";
+import { buildTelegramMiniAppUrl } from "../bot/links.js";
 
 export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
   const router = Router();
@@ -93,6 +94,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
     saveState(stateFilePath, runtime.state);
 
     const project = result.project;
+    const telegramMiniAppUrl = resolveTelegramMiniAppUrl(project.slug);
     res.status(201).json({
       project,
       projectId: project.id,
@@ -104,6 +106,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
       tunnelWsUrl: `${config.publicOrigin.replace(/^http/, "ws")}${config.tunnelPath}?token=${result.deviceCredential.secret}`,
       controlPlaneUrl: config.publicOrigin,
       localPort: config.tmaLocalPort,
+      ...(telegramMiniAppUrl ? { telegramMiniAppUrl } : {}),
     });
   };
 
@@ -186,4 +189,16 @@ function readOwnerTelegramId(value: unknown): number | null {
   }
 
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function resolveTelegramMiniAppUrl(projectSlug: string): string | null {
+  if (config.telegramBotUsername.length === 0) {
+    return null;
+  }
+
+  return buildTelegramMiniAppUrl(
+    config.telegramBotUsername,
+    config.telegramMiniAppShortName,
+    projectSlug,
+  );
 }

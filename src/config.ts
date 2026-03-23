@@ -13,6 +13,8 @@ function readContainerRuntime(): "docker" | "podman" {
 export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
   botSecret: process.env.SPAWNDOCK_BOT_SECRET || "spawndock-dev-bot-secret",
+  telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || "",
+  telegramMiniAppShortName: process.env.TELEGRAM_MINI_APP_SHORT_NAME || "tma",
   rateLimitRps: parseInt(process.env.RATE_LIMIT_RPS || "10", 10),
   get qwenMode() {
     return readQwenMode();
