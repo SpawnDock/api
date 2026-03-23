@@ -45,7 +45,9 @@ describe("bot messages", () => {
     expect(message).toContain("https://example.com/preview/demo-app");
     expect(message).not.toContain("Pairing Token:");
     expect(message).toContain("1. Запусти bootstrap-команду локально:");
+    expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
     expect(message).toContain("2. После bootstrap запусти:");
+    expect(message).toContain("<code>pnpm run dev</code>");
   });
 
   it("includes TMA and preview links in launchMessage", () => {
@@ -61,5 +63,6 @@ describe("bot messages", () => {
     expect(message).toContain("Telegram Link:");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("Tunnel Status:");
+    expect(message).toContain("<code>pnpm run dev</code>");
   });
 });

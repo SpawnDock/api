@@ -69,7 +69,7 @@ export function createProject(
     token: makeId("pair"),
     projectId,
     createdAt: now,
-    expiresAt: addMinutes(now, 30),
+    expiresAt: null,
     claimedAt: null,
     claimedDeviceId: null,
   };
@@ -97,7 +97,9 @@ export function inspectPairingToken(
   const project = state.projects.find((p) => p.id === tokenRecord.projectId) ?? null;
   if (!project) return { error: "ProjectNotFound" };
   if (tokenRecord.claimedAt) return { error: "TokenAlreadyClaimed" };
-  if (Date.parse(tokenRecord.expiresAt) <= Date.now()) return { error: "TokenExpired" };
+  if (tokenRecord.expiresAt !== null && Date.parse(tokenRecord.expiresAt) <= Date.now()) {
+    return { error: "TokenExpired" };
+  }
 
   return {
     project,
@@ -135,7 +137,9 @@ export function claimPairingToken(
     };
   }
 
-  if (Date.parse(tokenRecord.expiresAt) <= Date.now()) return { error: "TokenExpired" };
+  if (tokenRecord.expiresAt !== null && Date.parse(tokenRecord.expiresAt) <= Date.now()) {
+    return { error: "TokenExpired" };
+  }
 
   const deviceId = makeId("device");
   const deviceSecret = makeId("secret");
