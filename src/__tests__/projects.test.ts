@@ -49,10 +49,9 @@ describe("createProject", () => {
     expect(result.project.title).toBe("Test App");
     expect(result.project.status).toBe("draft");
     expect(result.pairingToken.claimedAt).toBeNull();
+    expect(result.pairingToken.expiresAt).toBeNull();
     expect(result.state.projects).toHaveLength(1);
     expect(result.state.pairingTokens).toHaveLength(1);
-    expect(new Date(result.pairingToken.expiresAt).getTime() - new Date(result.pairingToken.createdAt).getTime())
-      .toBe(30 * 60 * 1000);
   });
 
   it("normalizes slug from title", () => {

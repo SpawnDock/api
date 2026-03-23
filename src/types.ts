@@ -16,7 +16,7 @@ export interface PairingToken {
   token: string;
   projectId: string;
   createdAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   claimedAt: string | null;
   claimedDeviceId: string | null;
 }

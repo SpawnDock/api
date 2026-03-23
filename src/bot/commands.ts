@@ -55,7 +55,7 @@ export function launchUsageMessage(): string {
 export function createdMessage(
   slug: string,
   bootstrapCmd: string,
-  pairingToken: string,
+  _pairingToken: string,
   tmaUrl: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
@@ -65,9 +65,10 @@ export function createdMessage(
     "",
     "1. Запусти bootstrap-команду локально:",
     `<code>${esc(bootstrapCmd)}</code>`,
+    "Эту команду можно запускать повторно для этого проекта.",
     "",
     "2. После bootstrap запусти:",
-    "<code>npm run dev</code>",
+    "<code>pnpm run dev</code>",
     "",
     "Ссылки:",
     `Preview URL: ${renderLink(previewUrl)}`,
@@ -91,6 +92,6 @@ export function launchMessage(
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,
     "",
-    "Если preview офлайн, подними локально проект командой <code>npm run dev</code>.",
+    "Если preview офлайн, подними локально проект командой <code>pnpm run dev</code>.",
   ].join("\n");
 }
