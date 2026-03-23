@@ -22,6 +22,9 @@ import { createApp } from "../server.js";
 const now = new Date().toISOString();
 const botHeaders = { "x-spawndock-bot-secret": "spawndock-dev-bot-secret" };
 
+process.env.TELEGRAM_BOT_USERNAME ??= "rustgpt_bot";
+process.env.TELEGRAM_MINI_APP_SHORT_NAME ??= "tma";
+
 function createRuntime(): Runtime {
   return {
     state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
