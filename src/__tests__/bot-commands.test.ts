@@ -27,27 +27,22 @@ describe("parseCommand", () => {
 });
 
 describe("bot messages", () => {
-  it("includes TMA and preview links in createdMessage", () => {
+  it("createdMessage has bootstrap and npm run agent only (no preview links yet)", () => {
     const message = createdMessage(
       "demo-app",
       "npx @spawn-dock/create --token pair_demo demo-app",
-      "pair_demo",
-      "https://example.com/tma?tgWebAppStartParam=demo-app",
-      "https://example.com/preview/demo-app",
-      "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     );
 
-    expect(message).toContain("TMA URL:");
-    expect(message).toContain("https://example.com/tma?tgWebAppStartParam=demo-app");
-    expect(message).toContain("Telegram Link:");
-    expect(message).toContain("https://t.me/rustgpt_bot/tma?startapp=demo-app");
-    expect(message).toContain("Preview URL:");
-    expect(message).toContain("https://example.com/preview/demo-app");
+    expect(message).not.toContain("Preview URL:");
+    expect(message).not.toContain("Telegram Link:");
+    expect(message).not.toContain("TMA URL:");
+    expect(message).not.toContain("Ссылки:");
     expect(message).not.toContain("Pairing Token:");
     expect(message).toContain("1. Запусти bootstrap-команду локально:");
     expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
     expect(message).toContain("2. После bootstrap запусти агента и превью одной командой:");
-    expect(message).toContain("pnpm run agent");
+    expect(message).toContain("<code>npm run agent</code>");
+    expect(message).not.toContain("pnpm");
   });
 
   it("includes TMA and preview links in launchMessage", () => {
@@ -63,6 +58,6 @@ describe("bot messages", () => {
     expect(message).toContain("Telegram Link:");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("Tunnel Status:");
-    expect(message).toContain("pnpm run agent");
+    expect(message).toContain("<code>npm run agent</code>");
   });
 });

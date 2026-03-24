@@ -52,14 +52,8 @@ export function launchUsageMessage(): string {
   return "Используй /launch &lt;slug&gt;, чтобы получить preview URL и текущий статус туннеля.";
 }
 
-export function createdMessage(
-  slug: string,
-  bootstrapCmd: string,
-  _pairingToken: string,
-  tmaUrl: string,
-  previewUrl: string,
-  telegramMiniAppUrl: string,
-): string {
+/** First message after /new: bootstrap + npm only. Preview links are sent later when the tunnel is up (see preview-notify). */
+export function createdMessage(slug: string, bootstrapCmd: string): string {
   return [
     `Проект <b>${esc(slug)}</b> создан.`,
     "",
@@ -68,12 +62,7 @@ export function createdMessage(
     "Эту команду можно запускать повторно для этого проекта.",
     "",
     "2. После bootstrap запусти агента и превью одной командой:",
-    "<code>pnpm run agent</code> (или <code>npm run agent</code>)",
-    "",
-    "Ссылки:",
-    `Preview URL: ${renderLink(previewUrl)}`,
-    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
+    "<code>npm run agent</code>",
   ].join("\n");
 }
 
@@ -92,6 +81,6 @@ export function launchMessage(
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,
     "",
-    "Если preview офлайн, запусти <code>pnpm run agent</code> или <code>npm run agent</code> в каталоге проекта.",
+    "Если preview офлайн, запусти <code>npm run agent</code> в каталоге проекта.",
   ].join("\n");
 }

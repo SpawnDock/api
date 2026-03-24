@@ -66,18 +66,11 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     clearTimeout(ackTimeout);
     const slug = data.project.slug;
     const token = data.pairingToken.token;
-    const previewUrl = data.launchUrl;
-    const tmaUrl = buildGatewayMiniAppUrl(previewUrl, slug);
-    const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, slug);
     const bootstrapCmd = `npx @spawn-dock/create --token ${token}`;
     // NOTE: Do NOT auto-claim the token here. The CLI bootstrap will claim it
     // and receive the deviceSecret + mcpApiKey. The bot just shows the pairing token.
-    await sendMessage(
-      cfg.telegramBotToken,
-      msg.chat.id,
-      createdMessage(slug, bootstrapCmd, token, tmaUrl, previewUrl, telegramMiniAppUrl),
-      { tmaUrl, previewUrl, telegramMiniAppUrl },
-    );
+    // Preview/TMA links are sent only after the dev tunnel connects (control plane → preview-notify).
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(slug, bootstrapCmd));
     return;
   }
 
