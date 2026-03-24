@@ -37,7 +37,7 @@ export function welcomeMessage(locale: BotLocale): string {
       "SpawnDock бот готов.",
       "",
       "Команды:",
-      "/new &lt;название проекта&gt; — создать TMA и получить bootstrap-команду",
+      "/new &lt;название проекта&gt; — создать проект и получить ссылку (или команду) для spawn-dock",
       "/launch &lt;slug&gt; — получить TMA и preview ссылки проекта",
       "/gettoken — показать общий API_TOKEN для MCP и dev tunnel",
       "/lang &lt;en|ru&gt; — язык интерфейса",
@@ -48,7 +48,7 @@ export function welcomeMessage(locale: BotLocale): string {
     "SpawnDock bot is ready.",
     "",
     "Commands:",
-    "/new &lt;project title&gt; — create a TMA and get the bootstrap command",
+    "/new &lt;project title&gt; — create a project and get the spawn-dock link (or command)",
     "/launch &lt;slug&gt; — get TMA and preview links for the project",
     "/gettoken — show shared API_TOKEN for MCP and dev tunnel",
     "/lang &lt;en|ru&gt; — interface language",
@@ -96,28 +96,26 @@ export function launchUsageMessage(locale: BotLocale): string {
   return "Use /launch &lt;slug&gt; to get the preview URL and current tunnel status.";
 }
 
-export function createdMessage(locale: BotLocale, slug: string, bootstrapCmd: string): string {
+export function createdMessage(locale: BotLocale, slug: string, spawnCmd: string, spawnLink: string): string {
   if (locale === "ru") {
     return [
       `Проект <b>${esc(slug)}</b> создан.`,
       "",
-      "1. Запусти bootstrap-команду локально:",
-      `<code>${esc(bootstrapCmd)}</code>`,
-      "Эту команду можно запускать повторно для этого проекта.",
+      "Нажми на ссылку, чтобы открыть рабочее окружение:",
+      renderLink(spawnLink),
       "",
-      "2. После bootstrap запусти агента и превью одной командой:",
-      "<code>npm run agent</code>",
+      "Или запусти команду локально в терминале:",
+      `<code>${esc(spawnCmd)}</code>`
     ].join("\n");
   }
   return [
     `Project <b>${esc(slug)}</b> created.`,
     "",
-    "1. Run the bootstrap command locally:",
-    `<code>${esc(bootstrapCmd)}</code>`,
-    "You can run this command again for this project.",
+    "Click the link to open the workspace:",
+    renderLink(spawnLink),
     "",
-    "2. After bootstrap, start the agent and preview with one command:",
-    "<code>npm run agent</code>",
+    "Or run this command locally in your terminal:",
+    `<code>${esc(spawnCmd)}</code>`
   ].join("\n");
 }
 
@@ -148,8 +146,8 @@ export function launchMessage(
 
 export function ackCreatingProject(locale: BotLocale): string {
   return locale === "ru"
-    ? "Создаю проект и готовлю bootstrap-команду..."
-    : "Creating the project and preparing the bootstrap command...";
+    ? "Создаю проект и готовлю ссылку на рабочее окружение..."
+    : "Creating the project and preparing the workspace link...";
 }
 
 export function ackCheckingLaunch(locale: BotLocale): string {
