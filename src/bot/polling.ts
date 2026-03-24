@@ -21,6 +21,7 @@ import {
   langInvalid,
   langSetConfirm,
   linkButtonLabels,
+  getTokenMessage,
 } from "./i18n.js";
 import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "./links.js";
 
@@ -136,6 +137,11 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
 
   if (cmd.tag === "start" || cmd.tag === "help") {
     await sendMessage(cfg.telegramBotToken, msg.chat.id, welcomeMessage(locale));
+    return;
+  }
+
+  if (cmd.tag === "get-token") {
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, getTokenMessage(locale, cfg.apiToken));
     return;
   }
 

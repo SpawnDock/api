@@ -33,6 +33,9 @@ describe("parseCommand", () => {
   it("parses unknown /lang code as lang-invalid", () => {
     expect(parseCommand("/lang de")).toEqual({ tag: "lang-invalid", arg: "de" });
   });
+  it("parses /getToken", () => {
+    expect(parseCommand("/getToken")).toEqual({ tag: "get-token" });
+  });
   it("returns unknown for random text", () => {
     expect(parseCommand("hello").tag).toBe("unknown");
   });

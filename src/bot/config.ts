@@ -6,6 +6,7 @@ export interface BotConfig {
   controlPlaneUrl: string;
   controlPlaneBotSecret: string;
   pollingTimeout: number;
+  apiToken: string;
 }
 
 export function readBotConfig(): BotConfig {
@@ -20,6 +21,7 @@ export function readBotConfig(): BotConfig {
     controlPlaneUrl: process.env.CONTROL_PLANE_URL || "http://localhost:3000",
     controlPlaneBotSecret: process.env.SPAWNDOCK_BOT_SECRET || "spawndock-dev-bot-secret",
     pollingTimeout: parseInt(process.env.BOT_POLL_TIMEOUT || "25", 10),
+    apiToken: process.env.API_TOKEN?.trim() || "",
   };
 }
 

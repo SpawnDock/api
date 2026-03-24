@@ -86,7 +86,7 @@ describe("runQwenSearchInContainer", () => {
         "-v",
         expect.stringMatching(/\/host\/knowledge:\/corpus:ro$/),
         "spawndock/qwen-search:local",
-        "-p",
+        "--term",
         "test prompt",
         "--output-format",
         "json",

@@ -205,6 +205,7 @@ export async function setMyCommands(token: string): Promise<void> {
       commands: [
         { command: "new", description: "Create TMA and get bootstrap command" },
         { command: "launch", description: "Get TMA and preview links for a project" },
+        { command: "getToken", description: "Get shared API token for MCP and dev tunnel" },
         { command: "lang", description: "Set language (en or ru)" },
         { command: "help", description: "Show help" },
       ],

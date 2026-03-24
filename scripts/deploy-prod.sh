@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 3 ]]; then
-  echo "Usage: $0 <ssh-password> <qwen-oauth-creds-b64> <telegram-bot-token> [ssh-host] [ssh-user] [public-origin]" >&2
+if [[ $# -lt 2 ]]; then
+  echo "Usage: $0 <ssh-password> <telegram-bot-token> [ssh-host] [ssh-user] [public-origin]" >&2
+  echo "Required env: PROD_QWEN_OAUTH_CREDS (base64 of ~/.qwen/oauth_creds.json)" >&2
   exit 1
 fi
 
 SSH_PASSWORD="$1"
-QWEN_OAUTH_CREDS_B64="$2"
-TELEGRAM_BOT_TOKEN="$3"
-SSH_HOST="${4-spawn-dock.w3voice.net}"
-SSH_USER="${5:-ops}"
-PUBLIC_ORIGIN="${6:-https://spawn-dock.w3voice.net}"
+TELEGRAM_BOT_TOKEN="$2"
+SSH_HOST="${3-spawn-dock.w3voice.net}"
+SSH_USER="${4:-ops}"
+PUBLIC_ORIGIN="${5:-https://spawn-dock.w3voice.net}"
+QWEN_OAUTH_CREDS_B64="${PROD_QWEN_OAUTH_CREDS:-}"
+if [[ -z "$QWEN_OAUTH_CREDS_B64" ]]; then
+  echo "PROD_QWEN_OAUTH_CREDS is required" >&2
+  exit 1
+fi
 TARGET_DIR="/srv/spawndock-api"
 BOT_SECRET="$(openssl rand -hex 24)"
 BOT_CONTROL_PLANE_URL="http://mcp-server:3000"
@@ -69,6 +74,7 @@ QWEN_CODE_COMMAND=qwen
 QWEN_CODE_AUTH_TYPE=qwen-oauth
 QWEN_CONTAINER_IMAGE=spawndock/qwen-search:prod
 QWEN_KNOWLEDGE_HOST_PATH=${TARGET_DIR}/knowledge
+PROD_QWEN_OAUTH_CREDS=${QWEN_OAUTH_CREDS_B64}
 QWEN_OAUTH_CREDS_B64=${QWEN_OAUTH_CREDS_B64}
 HF_TOKEN=
 EOF

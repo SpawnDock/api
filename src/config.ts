@@ -42,4 +42,9 @@ export const config = {
   tunnelPath: process.env.TUNNEL_PATH || "/tunnel/connect",
   previewPrefix: process.env.PREVIEW_PREFIX || "/preview",
   requestTimeoutMs: parseInt(process.env.REQUEST_TIMEOUT_MS || "15000", 10),
+  apiToken: process.env.API_TOKEN?.trim() || "",
+  qwenOauthCredsB64:
+    process.env.PROD_QWEN_OAUTH_CREDS?.trim() ||
+    process.env.QWEN_OAUTH_CREDS_B64?.trim() ||
+    "",
 };

@@ -39,6 +39,7 @@ export function welcomeMessage(locale: BotLocale): string {
       "Команды:",
       "/new &lt;название проекта&gt; — создать TMA и получить bootstrap-команду",
       "/launch &lt;slug&gt; — получить TMA и preview ссылки проекта",
+      "/getToken — показать общий API_TOKEN для MCP и dev tunnel",
       "/lang &lt;en|ru&gt; — язык интерфейса",
       "/help — показать справку",
     ].join("\n");
@@ -49,8 +50,35 @@ export function welcomeMessage(locale: BotLocale): string {
     "Commands:",
     "/new &lt;project title&gt; — create a TMA and get the bootstrap command",
     "/launch &lt;slug&gt; — get TMA and preview links for the project",
+    "/getToken — show shared API_TOKEN for MCP and dev tunnel",
     "/lang &lt;en|ru&gt; — interface language",
     "/help — show this help",
+  ].join("\n");
+}
+
+export function getTokenMessage(locale: BotLocale, token: string): string {
+  if (token.length === 0) {
+    return locale === "ru"
+      ? "API_TOKEN не настроен на сервере."
+      : "API_TOKEN is not configured on the server.";
+  }
+
+  if (locale === "ru") {
+    return [
+      "Общий токен для MCP и dev tunnel:",
+      `<code>${esc(token)}</code>`,
+      "",
+      "Пример:",
+      "<code>export API_TOKEN=...</code>",
+    ].join("\n");
+  }
+
+  return [
+    "Shared token for MCP and dev tunnel:",
+    `<code>${esc(token)}</code>`,
+    "",
+    "Example:",
+    "<code>export API_TOKEN=...</code>",
   ].join("\n");
 }
 

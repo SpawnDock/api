@@ -11,6 +11,7 @@ export type BotCommand =
   | { tag: "lang-help" }
   | { tag: "lang-set"; locale: BotLocale }
   | { tag: "lang-invalid"; arg: string }
+  | { tag: "get-token" }
   | { tag: "unknown"; input: string };
 
 export function parseCommand(input: string): BotCommand {
@@ -30,6 +31,9 @@ export function parseCommand(input: string): BotCommand {
   if (text.startsWith("/launch")) {
     const slug = text.slice(7).trim();
     return slug ? { tag: "launch", slug } : { tag: "launch-missing" };
+  }
+  if (text === "/getToken" || text === "/gettoken") {
+    return { tag: "get-token" };
   }
   return { tag: "unknown", input: text };
 }

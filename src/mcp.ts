@@ -25,6 +25,10 @@ function buildContainerEnvAllowlist(): Array<{ hostName: string; value: string }
     const v = process.env[key];
     if (v) list.push({ hostName: key, value: v });
   }
+  if (config.qwenOauthCredsB64.length > 0) {
+    list.push({ hostName: "PROD_QWEN_OAUTH_CREDS", value: config.qwenOauthCredsB64 });
+    list.push({ hostName: "QWEN_OAUTH_CREDS_B64", value: config.qwenOauthCredsB64 });
+  }
   return list;
 }
 

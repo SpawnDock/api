@@ -12,7 +12,12 @@ RUN npm install -g @qwen-code/qwen-code@latest
 
 WORKDIR /workspace
 
+# Runtime wrapper creates ~/.qwen/oauth_creds.json from env and runs qwen.
+COPY docker/qwen-search/entrypoint.sh /usr/local/bin/qwen-entrypoint
+COPY docker/qwen-search/qwen-search.sh /usr/local/bin/qwen-search
+RUN chmod +x /usr/local/bin/qwen-entrypoint /usr/local/bin/qwen-search
+
 # Default corpus mount point (host maps repo/api/knowledge here with :ro)
 VOLUME ["/corpus"]
 
-ENTRYPOINT ["qwen"]
+ENTRYPOINT ["qwen-entrypoint"]

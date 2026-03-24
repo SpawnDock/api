@@ -1,5 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import type { DeviceCredential, StoreState } from "./types.js";
+import { config } from "./config.js";
 
 const MCP_API_KEY_HEADER = "x-spawndock-mcp-api-key";
 const BEARER_PREFIX = /^Bearer\s+/i;
@@ -40,6 +41,18 @@ export function authenticateMcpRequest(state: StoreState, headers: IncomingHttpH
   const mcpApiKey = readMcpApiKey(headers);
   if (mcpApiKey === null) {
     return null;
+  }
+
+  if (config.apiToken.length > 0 && mcpApiKey === config.apiToken) {
+    return {
+      id: "global_api_token",
+      projectId: "global",
+      label: "Global API token",
+      secret: "",
+      mcpApiKey: config.apiToken,
+      createdAt: new Date(0).toISOString(),
+      revokedAt: null,
+    };
   }
 
   return findDeviceCredentialByMcpApiKey(state, mcpApiKey);

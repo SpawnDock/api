@@ -34,7 +34,9 @@ export function redactForLogs(text: string): string {
     .replace(/OPENROUTER_KEY=\S+/gi, "OPENROUTER_KEY=[REDACTED]")
     .replace(/HF_TOKEN=\S+/gi, "HF_TOKEN=[REDACTED]")
     .replace(/OPENAI_API_KEY=\S+/gi, "OPENAI_API_KEY=[REDACTED]")
-    .replace(/TELEGRAM_BOT_TOKEN=\S+/gi, "TELEGRAM_BOT_TOKEN=[REDACTED]");
+    .replace(/TELEGRAM_BOT_TOKEN=\S+/gi, "TELEGRAM_BOT_TOKEN=[REDACTED]")
+    .replace(/PROD_QWEN_OAUTH_CREDS=\S+/gi, "PROD_QWEN_OAUTH_CREDS=[REDACTED]")
+    .replace(/QWEN_OAUTH_CREDS_B64=\S+/gi, "QWEN_OAUTH_CREDS_B64=[REDACTED]");
 }
 
 export function createCorrelationId(): string {
@@ -65,7 +67,7 @@ export async function runQwenSearchInContainer(
     }
   }
 
-  args.push(params.image, "-p", params.prompt, "--output-format", "json");
+  args.push(params.image, "--term", params.prompt, "--output-format", "json");
 
   const runtime = params.runtime;
   const child = spawn(runtime, args, {

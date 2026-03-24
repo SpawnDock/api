@@ -1,6 +1,6 @@
 # Qwen search container (SpawnDock API / MCP)
 
-OCI image that installs **@qwen-code/qwen-code** and runs `qwen` as `ENTRYPOINT`. The API server (`repo/api`) invokes this image for `QWEN_MODE=container` MCP search.
+OCI image that installs **@qwen-code/qwen-code** and runs `qwen-search` as `ENTRYPOINT`. The API server (`repo/api`) invokes this image for `QWEN_MODE=container` MCP search.
 
 ## Build
 
@@ -9,6 +9,12 @@ From `repo/api`:
 ```bash
 docker build -t spawndock/qwen-search:local -f docker/qwen-search/Dockerfile .
 ```
+
+## Runtime contract
+
+- `ENTRYPOINT` is `qwen-search` (wrapper over `qwen --output-format json --prompt "<TERM>"`).
+- At container start it decodes `PROD_QWEN_OAUTH_CREDS` (or `QWEN_OAUTH_CREDS_B64`) into `~/.qwen/oauth_creds.json`.
+- Knowledge directory is mounted read-only.
 
 ## Volume contract (read-only)
 
@@ -25,9 +31,9 @@ Replace `/abs/path/to/repo/api/knowledge` with your checkout:
 ```bash
 docker run --rm \
   -v /abs/path/to/repo/api/knowledge:/corpus:ro \
-  -e QWEN_OAUTH=true \
+  -e PROD_QWEN_OAUTH_CREDS="$(cat ~/.qwen/oauth_creds.json | base64 -w0)" \
   spawndock/qwen-search:local \
-  --help
+  --term "how to build TON mini app auth flow"
 ```
 
 Pass auth / API keys only via `-e` as required by your Qwen CLI setup; do not bake secrets into the image.

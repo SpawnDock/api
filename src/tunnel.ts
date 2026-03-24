@@ -37,7 +37,13 @@ export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePa
     }
 
     const deviceToken = url.searchParams.get("token");
-    if (!deviceToken) {
+    const apiToken = url.searchParams.get("apiToken");
+    const hasValidGlobalToken =
+      config.apiToken.length > 0 &&
+      typeof apiToken === "string" &&
+      apiToken.length > 0 &&
+      apiToken === config.apiToken;
+    if (!deviceToken && !hasValidGlobalToken) {
       socket.destroy();
       return;
     }
@@ -45,14 +51,15 @@ export function attachTunnelServer(server: Server, runtime: Runtime, stateFilePa
     const protocolVersion = url.searchParams.get("protocolVersion");
 
     wss.handleUpgrade(request, socket, head, (ws) => {
-      handleTunnelConnection(ws, deviceToken, protocolVersion, runtime, stateFilePath);
+      handleTunnelConnection(ws, deviceToken, hasValidGlobalToken, protocolVersion, runtime, stateFilePath);
     });
   });
 }
 
 function handleTunnelConnection(
   ws: WebSocket,
-  deviceToken: string,
+  deviceToken: string | null,
+  hasValidGlobalToken: boolean,
   protocolVersion: string | null,
   runtime: Runtime,
   stateFilePath: string
@@ -92,14 +99,19 @@ function handleTunnelConnection(
         return;
       }
 
-      // Find device by secret
-      const device = runtime.state.deviceCredentials.find((d) => d.secret === deviceToken && !d.revokedAt);
+      // Find device by secret unless a global API token was provided.
+      const project =
+        runtime.state.projects.find((entry) => entry.slug === msg.projectSlug) ?? null;
+      if (!project) { ws.close(); return; }
+      const device = hasValidGlobalToken
+        ? runtime.state.deviceCredentials.find((d) => d.projectId === project.id && !d.revokedAt) ?? null
+        : runtime.state.deviceCredentials.find((d) => d.secret === deviceToken && !d.revokedAt) ?? null;
       if (!device) { ws.close(); return; }
 
       const result = connectTunnelSession(runtime.state, {
         projectSlug: msg.projectSlug,
         deviceId: device.id,
-        deviceSecret: deviceToken,
+        deviceSecret: device.secret,
         localOrigin: `http://127.0.0.1:${msg.port ?? 3000}`,
       });
 

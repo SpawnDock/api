@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { authenticateMcpRequest, findDeviceCredentialByMcpApiKey, readMcpApiKey } from "../mcp-auth.js";
 import type { StoreState } from "../types.js";
 
+delete process.env.API_TOKEN;
+
 const state: StoreState = {
   projects: [],
   pairingTokens: [],
