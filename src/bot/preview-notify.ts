@@ -4,7 +4,7 @@ import { buildLaunchUrl } from "../projects.js";
 import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "./links.js";
 import { sendMessage } from "./telegram.js";
 import { config } from "../config.js";
-import { getUserLocale } from "./user-locale-state.js";
+import { getUserLocale } from "./user-lang.js";
 import { linkButtonLabels, previewReadyMessage } from "./i18n.js";
 
 /**

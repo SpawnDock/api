@@ -1,6 +1,6 @@
 // src/bot/commands.ts
 import type { BotLocale } from "../types.js";
-import { isBotLocale } from "./user-locale-state.js";
+import { isBotLocale } from "./user-lang.js";
 
 export type BotCommand =
   | { tag: "start" }

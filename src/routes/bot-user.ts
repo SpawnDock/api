@@ -3,7 +3,7 @@ import { Router, type RequestHandler } from "express";
 import type { BotLocale, Runtime } from "../types.js";
 import { saveState } from "../store.js";
 import { isAuthorizedBotRequest } from "./bot-auth.js";
-import { ensureUserLocale, isBotLocale, setUserLocaleInState } from "../bot/user-locale-state.js";
+import { ensureUserLocale, isBotLocale, setUserLocaleInState } from "../bot/user-lang.js";
 
 export function botUserRoutes(runtime: Runtime, stateFilePath: string): Router {
   const router = Router();
