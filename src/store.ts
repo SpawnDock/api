@@ -8,12 +8,17 @@ export const emptyState = (): StoreState => ({
   pairingTokens: [],
   deviceCredentials: [],
   tunnelSessions: [],
+  userLocales: {},
 });
 
 export function loadState(filePath: string): StoreState {
   try {
     const data = readFileSync(filePath, "utf-8");
-    return JSON.parse(data) as StoreState;
+    const parsed = JSON.parse(data) as StoreState;
+    if (!parsed.userLocales || typeof parsed.userLocales !== "object") {
+      parsed.userLocales = {};
+    }
+    return parsed;
   } catch {
     return emptyState();
   }

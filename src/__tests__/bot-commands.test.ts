@@ -21,16 +21,29 @@ describe("parseCommand", () => {
   it("rejects /launch without slug", () => {
     expect(parseCommand("/launch").tag).toBe("launch-missing");
   });
+  it("parses /lang without arg as lang-help", () => {
+    expect(parseCommand("/lang")).toEqual({ tag: "lang-help" });
+  });
+  it("parses /lang en", () => {
+    expect(parseCommand("/lang en")).toEqual({ tag: "lang-set", locale: "en" });
+  });
+  it("parses /lang ru", () => {
+    expect(parseCommand("/lang ru")).toEqual({ tag: "lang-set", locale: "ru" });
+  });
+  it("parses unknown /lang code as lang-invalid", () => {
+    expect(parseCommand("/lang de")).toEqual({ tag: "lang-invalid", arg: "de" });
+  });
   it("returns unknown for random text", () => {
     expect(parseCommand("hello").tag).toBe("unknown");
   });
 });
 
 describe("bot messages", () => {
-  it("createdMessage has bootstrap and npm run agent only (no preview links yet)", () => {
+  it("createdMessage (ru) has bootstrap and npm run agent only (no preview links yet)", () => {
     const message = createdMessage(
+      "ru",
       "demo-app",
-      "npx @spawn-dock/create --token pair_demo demo-app",
+      "npx -y @spawn-dock/create@beta --token pair_demo",
     );
 
     expect(message).not.toContain("Preview URL:");
@@ -45,8 +58,21 @@ describe("bot messages", () => {
     expect(message).not.toContain("pnpm");
   });
 
+  it("createdMessage (en) uses English copy", () => {
+    const message = createdMessage(
+      "en",
+      "demo-app",
+      "npx -y @spawn-dock/create@beta --token pair_demo",
+    );
+
+    expect(message).toContain("Project");
+    expect(message).toContain("1. Run the bootstrap command locally:");
+    expect(message).toContain("<code>npm run agent</code>");
+  });
+
   it("includes TMA and preview links in launchMessage", () => {
     const message = launchMessage(
+      "en",
       "demo-app",
       "connected",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
@@ -57,7 +83,7 @@ describe("bot messages", () => {
     expect(message).toContain("TMA URL:");
     expect(message).toContain("Telegram Link:");
     expect(message).toContain("Preview URL:");
-    expect(message).toContain("Tunnel Status:");
+    expect(message).toContain("Tunnel status:");
     expect(message).toContain("<code>npm run agent</code>");
   });
 });

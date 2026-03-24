@@ -1,25 +1,18 @@
 // src/bot/preview-notify.ts
+import type { StoreState } from "../types.js";
 import { buildLaunchUrl } from "../projects.js";
 import { buildGatewayMiniAppUrl, buildTelegramMiniAppUrl } from "./links.js";
 import { sendMessage } from "./telegram.js";
 import { config } from "../config.js";
-
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const escAttr = (s: string) => s
-  .replace(/&/g, "&amp;")
-  .replace(/"/g, "&quot;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;");
-
-function renderLink(url: string): string {
-  return `<a href="${escAttr(url)}">${esc(url)}</a>`;
-}
+import { getUserLocale } from "./user-locale-state.js";
+import { linkButtonLabels, previewReadyMessage } from "./i18n.js";
 
 /**
  * When the control plane has Telegram credentials, notify the project owner that preview is reachable.
  * Best-effort: failures are logged only.
  */
 export async function notifyOwnerPreviewReady(input: {
+  state: StoreState;
   ownerTelegramId: number;
   slug: string;
 }): Promise<void> {
@@ -30,21 +23,17 @@ export async function notifyOwnerPreviewReady(input: {
     return;
   }
 
+  const locale = getUserLocale(input.state, input.ownerTelegramId);
   const previewUrl = buildLaunchUrl(config.publicOrigin, input.slug, config.previewPrefix);
   const tmaUrl = buildGatewayMiniAppUrl(previewUrl, input.slug);
   const telegramMiniAppUrl = buildTelegramMiniAppUrl(botUsername, miniAppShortName, input.slug);
 
-  const html = [
-    `Проект <b>${esc(input.slug)}</b>: локальный сервер подключён, превью доступно.`,
-    "",
-    `Preview URL: ${renderLink(previewUrl)}`,
-    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
-  ].join("\n");
+  const html = previewReadyMessage(locale, input.slug, previewUrl, telegramMiniAppUrl, tmaUrl);
 
   await sendMessage(token, input.ownerTelegramId, html, {
     tmaUrl,
     previewUrl,
     telegramMiniAppUrl,
+    buttonLabels: linkButtonLabels(locale),
   });
 }

@@ -15,6 +15,7 @@ const state: StoreState = {
     revokedAt: null,
   }],
   tunnelSessions: [],
+  userLocales: {},
 };
 
 describe("readMcpApiKey", () => {

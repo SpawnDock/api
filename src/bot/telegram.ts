@@ -3,7 +3,7 @@ export interface TelegramUpdate {
   updateId: number;
   message?: {
     chat: { id: number };
-    from?: { id: number };
+    from?: { id: number; language_code?: string };
     text?: string;
     date?: number;
   };
@@ -20,6 +20,12 @@ export interface MessageLinks {
   previewUrl?: string;
   tmaUrl?: string;
   telegramMiniAppUrl?: string;
+  /** When set, overrides default English button labels */
+  buttonLabels?: {
+    openTma: string;
+    openPreview: string;
+    openTelegramLink: string;
+  };
 }
 
 export async function getUpdates(token: string, offset: number, timeout: number): Promise<TelegramUpdate[]> {
@@ -35,7 +41,12 @@ export async function getUpdates(token: string, offset: number, timeout: number)
     updateId: item.update_id,
     message: item.message?.chat?.id != null ? {
       chat: { id: item.message.chat.id },
-      from: item.message.from?.id != null ? { id: item.message.from.id } : undefined,
+      from: item.message.from?.id != null ? {
+        id: item.message.from.id,
+        language_code: typeof item.message.from.language_code === "string"
+          ? item.message.from.language_code
+          : undefined,
+      } : undefined,
       text: typeof item.message.text === "string" ? item.message.text : undefined,
       date: typeof item.message.date === "number" ? item.message.date : undefined,
     } : undefined,
@@ -67,16 +78,22 @@ export async function sendMessage(token: string, chatId: number, html: string, l
     : undefined;
   const inlineKeyboard: InlineKeyboardRow[] = [];
 
+  const labels = links.buttonLabels ?? {
+    openTma: "Open TMA",
+    openPreview: "Open Preview",
+    openTelegramLink: "Open Telegram Link",
+  };
+
   if (tmaUrl) {
-    inlineKeyboard.push([{ text: "Open TMA", web_app: { url: tmaUrl } }]);
+    inlineKeyboard.push([{ text: labels.openTma, web_app: { url: tmaUrl } }]);
   }
 
   if (previewUrl) {
-    inlineKeyboard.push([{ text: "Open Preview", url: previewUrl }]);
+    inlineKeyboard.push([{ text: labels.openPreview, url: previewUrl }]);
   }
 
   if (telegramMiniAppUrl) {
-    inlineKeyboard.push([{ text: "Open Telegram Link", url: telegramMiniAppUrl }]);
+    inlineKeyboard.push([{ text: labels.openTelegramLink, url: telegramMiniAppUrl }]);
   }
 
   const res = await fetch(apiUrl(token, "sendMessage"), {
@@ -186,9 +203,10 @@ export async function setMyCommands(token: string): Promise<void> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       commands: [
-        { command: "new", description: "Создать TMA и получить bootstrap-команду" },
-        { command: "launch", description: "Получить TMA и preview ссылки проекта" },
-        { command: "help", description: "Показать справку" },
+        { command: "new", description: "Create TMA and get bootstrap command" },
+        { command: "launch", description: "Get TMA and preview links for a project" },
+        { command: "lang", description: "Set language (en or ru)" },
+        { command: "help", description: "Show help" },
       ],
     }),
   });

@@ -1,4 +1,6 @@
 // src/types.ts
+export type BotLocale = "en" | "ru";
+
 export type ProjectStatus = "draft" | "active";
 export type TunnelStatus = "connected" | "disconnected";
 
@@ -46,6 +48,8 @@ export interface StoreState {
   pairingTokens: PairingToken[];
   deviceCredentials: DeviceCredential[];
   tunnelSessions: TunnelSession[];
+  /** Telegram user id (string) → preferred bot locale */
+  userLocales: Record<string, BotLocale>;
 }
 
 export interface Runtime {
