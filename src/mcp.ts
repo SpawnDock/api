@@ -98,7 +98,7 @@ async function runKnowledgeSearch(query: string): Promise<SearchResult> {
 export function createMcpServer(): McpServer {
   const server = new McpServer({
     name: "mcp-tma-knowledge",
-    version: "0.1.0",
+    version: "1.0.0-beta.1",
   });
 
   server.tool(

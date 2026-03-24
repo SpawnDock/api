@@ -5,6 +5,7 @@ import type { Runtime, SerializedHttpResponse } from "./types.js";
 import { connectTunnelSession, disconnectTunnelSession, heartbeatTunnelSession } from "./projects.js";
 import { saveState } from "./store.js";
 import { config } from "./config.js";
+import { notifyOwnerPreviewReady } from "./bot/preview-notify.js";
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -123,6 +124,15 @@ function handleTunnelConnection(
       }
 
       saveState(stateFilePath, runtime.state);
+
+      if (!previousConnection && result.project.ownerTelegramId != null) {
+        void notifyOwnerPreviewReady({
+          ownerTelegramId: result.project.ownerTelegramId,
+          slug: result.project.slug,
+        }).catch((err) => {
+          console.warn("Tunnel preview notify failed:", err instanceof Error ? err.message : err);
+        });
+      }
       return;
     }
 

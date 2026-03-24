@@ -60,6 +60,8 @@ BOT_POLL_TIMEOUT=25
 
 `TELEGRAM_*`, `CONTROL_PLANE_URL` и `BOT_POLL_TIMEOUT` нужны для `npm run bot` или `npm run bot:dev`. Бот использует `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME`, чтобы отдавать TMA deep link вида `https://t.me/rustgpt_bot/tma?startapp=<slug>`.
 
+Если те же `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_SHORT_NAME` заданы процессу **MCP/API** (`npm start` / `npm run dev`), при первом подключении dev-tunnel к проекту владелец получит сообщение в Telegram со ссылками на превью.
+
 Режимы Qwen / поиска по базе знаний:
 
 - `QWEN_MODE=http` (по умолчанию) — запрос к HTTP API (`QWEN_API_URL` или OpenRouter при `OPENROUTER_KEY`).

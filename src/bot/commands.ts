@@ -67,8 +67,8 @@ export function createdMessage(
     `<code>${esc(bootstrapCmd)}</code>`,
     "Эту команду можно запускать повторно для этого проекта.",
     "",
-    "2. После bootstrap запусти:",
-    "<code>pnpm run dev</code>",
+    "2. После bootstrap запусти агента и превью одной командой:",
+    "<code>pnpm run agent</code> (или <code>npm run agent</code>)",
     "",
     "Ссылки:",
     `Preview URL: ${renderLink(previewUrl)}`,
@@ -92,6 +92,6 @@ export function launchMessage(
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,
     "",
-    "Если preview офлайн, подними локально проект командой <code>pnpm run dev</code>.",
+    "Если preview офлайн, запусти <code>pnpm run agent</code> или <code>npm run agent</code> в каталоге проекта.",
   ].join("\n");
 }
