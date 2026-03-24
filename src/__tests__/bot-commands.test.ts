@@ -1,6 +1,6 @@
 // src/__tests__/bot-commands.test.ts
 import { describe, it, expect } from "vitest";
-import { createdMessage, launchMessage, parseCommand } from "../bot/commands.js";
+import { createdMessage, launchMessage, normalizeTelegramCommandText, parseCommand } from "../bot/commands.js";
 
 describe("parseCommand", () => {
   it("parses /start", () => {
@@ -35,6 +35,13 @@ describe("parseCommand", () => {
   });
   it("parses /getToken", () => {
     expect(parseCommand("/getToken")).toEqual({ tag: "get-token" });
+  });
+  it("parses /getToken with Telegram @bot suffix", () => {
+    expect(parseCommand("/getToken@TMASpawnerBot")).toEqual({ tag: "get-token" });
+  });
+  it("normalizes command @ suffix and preserves args for /new", () => {
+    expect(normalizeTelegramCommandText("/new My App@nope")).toBe("/new My App@nope");
+    expect(normalizeTelegramCommandText("/new@bot Title")).toBe("/new Title");
   });
   it("returns unknown for random text", () => {
     expect(parseCommand("hello").tag).toBe("unknown");
