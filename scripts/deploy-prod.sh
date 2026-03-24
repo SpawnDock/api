@@ -92,3 +92,4 @@ HEALTH_URL="${PUBLIC_ORIGIN%/}/health"
 eval "$SSH 'curl -fsS $HEALTH_URL'"
 
 echo "Deployed SpawnDock API to $PUBLIC_ORIGIN (health: $HEALTH_URL)"
+echo "API_TOKEN stored in remote $TARGET_DIR/.env (use Telegram /getToken or read file on host)."
