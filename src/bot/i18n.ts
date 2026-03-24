@@ -39,7 +39,7 @@ export function welcomeMessage(locale: BotLocale): string {
       "Команды:",
       "/new &lt;название проекта&gt; — создать TMA и получить bootstrap-команду",
       "/launch &lt;slug&gt; — получить TMA и preview ссылки проекта",
-      "/getToken — показать общий API_TOKEN для MCP и dev tunnel",
+      "/gettoken — показать общий API_TOKEN для MCP и dev tunnel",
       "/lang &lt;en|ru&gt; — язык интерфейса",
       "/help — показать справку",
     ].join("\n");
@@ -50,7 +50,7 @@ export function welcomeMessage(locale: BotLocale): string {
     "Commands:",
     "/new &lt;project title&gt; — create a TMA and get the bootstrap command",
     "/launch &lt;slug&gt; — get TMA and preview links for the project",
-    "/getToken — show shared API_TOKEN for MCP and dev tunnel",
+    "/gettoken — show shared API_TOKEN for MCP and dev tunnel",
     "/lang &lt;en|ru&gt; — interface language",
     "/help — show this help",
   ].join("\n");
@@ -84,9 +84,9 @@ export function getTokenMessage(locale: BotLocale, token: string): string {
 
 export function unknownMessage(locale: BotLocale): string {
   if (locale === "ru") {
-    return "Не понял команду.\n\nИспользуй /new, /launch, /getToken или /help.";
+    return "Не понял команду.\n\nИспользуй /new, /launch, /gettoken или /help.";
   }
-  return "I did not understand that command.\n\nUse /new, /launch, /getToken, or /help.";
+  return "I did not understand that command.\n\nUse /new, /launch, /gettoken, or /help.";
 }
 
 export function launchUsageMessage(locale: BotLocale): string {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendMessage } from "../bot/telegram.js";
+import { sendMessage, setMyCommands } from "../bot/telegram.js";
 
 describe("sendMessage", () => {
   const fetchMock = vi.fn();
@@ -48,5 +48,29 @@ describe("sendMessage", () => {
     const body = JSON.parse(String(requestInit.body)) as { reply_markup?: unknown };
 
     expect(body.reply_markup).toBeUndefined();
+  });
+});
+
+describe("setMyCommands", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("registers gettoken in lowercase (Telegram BotCommand rules)", async () => {
+    await setMyCommands("test-token");
+    const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const body = JSON.parse(String(requestInit.body)) as { commands: Array<{ command: string }> };
+    for (const cmd of body.commands) {
+      expect(cmd.command).toMatch(/^[a-z0-9_]+$/);
+    }
+    expect(body.commands.map((c) => c.command)).toContain("gettoken");
   });
 });

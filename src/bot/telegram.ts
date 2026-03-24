@@ -198,6 +198,7 @@ export async function setMyProfilePhoto(token: string, photoPath: string): Promi
 }
 
 export async function setMyCommands(token: string): Promise<void> {
+  // BotCommand.command: 1–32 chars, lowercase a-z, digits, underscores only (Telegram Bot API).
   const res = await fetch(apiUrl(token, "setMyCommands"), {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -205,11 +206,14 @@ export async function setMyCommands(token: string): Promise<void> {
       commands: [
         { command: "new", description: "Create TMA and get bootstrap command" },
         { command: "launch", description: "Get TMA and preview links for a project" },
-        { command: "getToken", description: "Get shared API token for MCP and dev tunnel" },
+        { command: "gettoken", description: "Shared API token for MCP and dev tunnel" },
         { command: "lang", description: "Set language (en or ru)" },
         { command: "help", description: "Show help" },
       ],
     }),
   });
-  if (!res.ok) throw new Error(`setMyCommands: ${res.status}`);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`setMyCommands: ${res.status}${detail ? ` ${detail}` : ""}`);
+  }
 }
