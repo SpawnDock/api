@@ -9,7 +9,7 @@ fi
 
 SSH_PASSWORD="$1"
 TELEGRAM_BOT_TOKEN="$2"
-SSH_HOST="${3-spawn-dock.w3voice.net}"
+SSH_HOST="${3:-spawn-dock.w3voice.net}"
 SSH_USER="${4:-ops}"
 PUBLIC_ORIGIN="${5:-https://spawn-dock.w3voice.net}"
 QWEN_OAUTH_CREDS_B64="${PROD_QWEN_OAUTH_CREDS:-}"
@@ -86,7 +86,14 @@ eval "$SCP '$TMP_ARCHIVE' $SSH_USER@$SSH_HOST:$TARGET_DIR/release.tar.gz"
 eval "$SCP '$TMP_ENV' $SSH_USER@$SSH_HOST:$TARGET_DIR/.env"
 eval "$SSH 'chmod 0600 $TARGET_DIR/.env'"
 eval "$SSH 'cd $TARGET_DIR && tar -xzf release.tar.gz && rm -f release.tar.gz'"
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml up -d --build'"
+# Fail fast if the bundle did not ship the sidecar stack (common cause: stale local checkout or wrong CWD).
+eval "$SSH 'cd $TARGET_DIR && grep -q \"^  qwen-search:\" docker-compose.prod.yml'"
+
+# Recreate everything so added services (e.g. qwen-search) are not skipped; print compose state for debugging.
+eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml config --services'"
+eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml build'"
+eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml up -d --remove-orphans --force-recreate'"
+eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml ps -a'"
 
 HEALTH_URL="${PUBLIC_ORIGIN%/}/health"
 eval "$SSH 'curl -fsS $HEALTH_URL'"
