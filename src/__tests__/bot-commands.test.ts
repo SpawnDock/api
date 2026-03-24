@@ -53,7 +53,7 @@ describe("bot messages", () => {
     const message = createdMessage(
       "ru",
       "demo-app",
-      "spawn-dock spawn --token pair_demo",
+      "npx -y @spawn-dock/cli spawn --token pair_demo",
       "spawndock://spawn?token=pair_demo",
     );
 
@@ -62,14 +62,14 @@ describe("bot messages", () => {
     expect(message).toContain("Нажми на ссылку, чтобы открыть рабочее окружение:");
     expect(message).toContain("spawndock://spawn?token=pair_demo");
     expect(message).toContain("Или запусти команду локально в терминале:");
-    expect(message).toContain("spawn-dock spawn --token pair_demo");
+    expect(message).toContain("npx -y @spawn-dock/cli spawn --token pair_demo");
   });
 
   it("createdMessage (en) uses English copy", () => {
     const message = createdMessage(
       "en",
       "demo-app",
-      "spawn-dock spawn --token pair_demo",
+      "npx -y @spawn-dock/cli spawn --token pair_demo",
       "spawndock://spawn?token=pair_demo",
     );
 
