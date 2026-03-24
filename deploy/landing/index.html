@@ -1,67 +1,367 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SpawnDock</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-        font-family: "JetBrains Mono", ui-monospace, monospace;
-        background: #060200;
-        color: #e6edf3;
-      }
-      main {
-        min-height: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 1.5rem;
-        padding: 1rem;
-        text-align: center;
-        box-sizing: border-box;
-      }
-      /* Served as /spawndock-logo.png from /srv/bot-resource/spawndock-logo.png (see docker-compose.prod.yml). */
-      .logo {
-        max-width: min(280px, 80vw);
-        height: auto;
-        display: block;
-      }
-      a {
-        color: #58a6ff;
-      }
-      .footer {
-        margin-top: 0.5rem;
-        font-size: 0.9rem;
-        color: #8b949e;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <img
-        class="logo"
-        src="/spawndock-logo.png"
-        alt="SpawnDock"
-        width="240"
-        height="240"
-      />
-      <p>
-        <a href="https://t.me/TMASpawnerBot" rel="noopener noreferrer" target="_blank">@TMASpawnerBot</a>
-      </p>
-      <p class="footer">
-        Made by community
-        <a href="https://t.me/w3voice" rel="noopener noreferrer" target="_blank">Web3 Voice</a>
-      </p>
-    </main>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMA Spawner — Telegram Mini Apps with AI</title>
+<meta name="description" content="TMA Spawner by SpawnDock. From idea to live Telegram Mini App in 60 seconds. AI builds while you create.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0D0C0A;--paper:#FFD4C4;--orange:#E8521A;--rule:#2A2720;--dim:#9A9080;--mono:'Lexend Deca',sans-serif;--display:'Lexend Deca',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font-family:var(--mono);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none;cursor:pointer}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 52px;height:73px;border-bottom:1px solid var(--rule);background:var(--ink)}
+.nav-logo{display:flex;align-items:center;gap:13px;font-weight:800;font-size:17px;letter-spacing:6px}
+.nav-links{display:flex;gap:0;list-style:none}
+.nav-links li{border-left:1px solid var(--rule)}
+.nav-links a{display:block;padding:0 26px;height:72px;line-height:72px;font-size:13px;letter-spacing:3px;color:var(--dim);transition:color .15s,background .15s}
+.nav-links a:hover{color:var(--paper);background:var(--rule)}
+.nav-cta{border-left:1px solid var(--rule);border-right:1px solid var(--rule);padding:0 26px;height:72px;line-height:72px;font-size:13px;font-weight:700;letter-spacing:3px;color:var(--orange);transition:background .15s;display:flex;align-items:center;gap:10px}
+.nav-cta:hover{background:rgba(232,82,26,.08)}
+.nav-cta svg{flex-shrink:0}
+
+/* ═══ HERO ═══ */
+.hero{padding-top:73px;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.hero-left{border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:flex-end;padding:83px 62px;overflow:hidden}
+.hero-wordmark{font-family:var(--display);font-size:clamp(88px,11vw,186px);line-height:.9;letter-spacing:-1px;color:var(--paper);margin-bottom:62px;overflow:hidden;word-break:break-word;hyphens:none;font-weight:900}
+.hero-wordmark .acc{color:var(--orange);font-weight:500}
+.hero-desc{font-size:17px;line-height:1.7;color:var(--dim);max-width:520px;margin-bottom:52px;border-left:3px solid var(--orange);padding-left:21px}
+.hero-install{display:flex;align-items:stretch;border:1px solid var(--rule);width:fit-content}
+.install-label{padding:16px 21px;font-size:12px;letter-spacing:3px;color:var(--dim);border-right:1px solid var(--rule);display:flex;align-items:center;background:rgba(255,255,255,.02)}
+.install-cmd{padding:16px 26px;font-size:16px;font-weight:700;color:var(--paper);font-family:var(--mono)}
+.install-copy{background:none;border:none;border-left:1px solid var(--rule);padding:16px 21px;font-family:var(--mono);font-size:12px;letter-spacing:3px;color:var(--dim);cursor:pointer;transition:color .15s,background .15s}
+.install-copy:hover{color:var(--orange);background:rgba(232,82,26,.06)}
+
+/* ═══ HERO RIGHT ═══ */
+.hero-right{display:flex;flex-direction:column}
+.hero-stat-row{display:grid;grid-template-columns:1fr 1fr;flex-grow:1}
+.hero-stat{padding:52px 47px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:flex-end}
+.hero-stat:nth-child(even){border-right:none}
+.stat-big{font-family:var(--display);font-size:94px;line-height:1;color:var(--orange);margin-bottom:10px}
+.stat-lbl{font-size:13px;letter-spacing:3px;color:var(--dim)}
+.hero-manifesto{padding:52px 62px;border-top:1px solid var(--rule)}
+.manifesto-text{font-family:var(--display);font-size:36px;line-height:1.2;letter-spacing:1px;color:var(--paper)}
+.manifesto-text em{color:var(--orange);font-style:normal}
+
+/* ═══ TICKER ═══ */
+.ticker-wrap{overflow:hidden;border-bottom:1px solid var(--rule);padding:18px 0;background:var(--orange)}
+.ticker{display:flex;animation:ticker 25s linear infinite;white-space:nowrap}
+.ticker-item{font-family:var(--display);font-size:20px;letter-spacing:5px;color:var(--ink);padding:0 52px;display:flex;align-items:center;gap:52px}
+.ticker-item::after{content:'>';opacity:.4}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ═══ SECTIONS COMMON ═══ */
+.section-num{font-family:var(--display);font-size:104px;line-height:1;color:var(--rule)}
+.section-heading{font-family:var(--display);font-size:55px;line-height:1.05;letter-spacing:1px;color:var(--paper);margin-bottom:21px}
+.section-sub{font-size:14px;line-height:1.7;color:var(--dim)}
+
+/* ═══ HOW IT WORKS ═══ */
+.how-section{display:grid;grid-template-columns:364px 1fr;border-bottom:1px solid var(--rule)}
+.how-label-col{border-right:1px solid var(--rule);padding:83px 52px;display:flex;flex-direction:column;justify-content:space-between}
+.steps-col{display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:73px 1fr;border-bottom:1px solid var(--rule);transition:background .2s}
+.step:last-child{border-bottom:none}
+.step:hover{background:rgba(255,255,255,.02)}
+.step-n{border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:4px;color:var(--orange);font-weight:700;writing-mode:vertical-lr}
+.step-body{padding:42px 47px}
+.step-title{font-size:16px;font-weight:700;letter-spacing:4px;color:var(--paper);margin-bottom:13px}
+.step-desc{font-size:14px;line-height:1.75;color:var(--dim)}
+.step-visual{display:inline-block;margin-top:18px;font-size:14px;font-weight:700;color:var(--orange);background:rgba(232,82,26,.07);padding:5px 13px;border-left:3px solid var(--orange)}
+
+/* ═══ TERMINAL SECTION ═══ */
+.terminal-section{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule);min-height:676px}
+.term-info{border-right:1px solid var(--rule);padding:83px 62px;display:flex;flex-direction:column;justify-content:center}
+.term-info .section-heading{margin-bottom:31px}
+.feature-list{list-style:none;display:flex;flex-direction:column;gap:0;margin-top:42px;border-top:1px solid var(--rule)}
+.feature-list li{padding:18px 0;border-bottom:1px solid var(--rule);font-size:14px;color:var(--dim);display:flex;align-items:center;gap:16px;transition:color .15s}
+.feature-list li:hover{color:var(--paper)}
+.feature-list li::before{content:'';width:8px;height:8px;border:1px solid var(--orange);background:transparent;flex-shrink:0;transition:background .15s}
+.feature-list li:hover::before{background:var(--orange)}
+.term-wrap{padding:62px;display:flex;flex-direction:column;justify-content:center}
+.terminal{border:1px solid var(--rule)}
+.term-bar{display:flex;align-items:center;justify-content:space-between;padding:13px 21px;border-bottom:1px solid var(--rule);background:rgba(255,255,255,.03)}
+.term-dots{display:flex;gap:8px}
+.td{width:13px;height:13px;border-radius:50%}
+.td-r{background:#FF5F56}.td-y{background:#FFBD2E}.td-g{background:#27C93F}
+.term-title{font-size:13px;letter-spacing:3px;color:var(--dim)}
+.term-body{padding:31px 26px;font-size:16px;line-height:2.1}
+.p{color:var(--orange);user-select:none}
+.c{color:var(--paper)}
+.o{color:#6A9A6A;padding-left:21px}
+.ok{color:#4CAF50}
+.inf{color:#5B9BD5}
+.blank{height:8px}
+.cursor-blink{display:inline-block;width:9px;height:17px;background:var(--orange);margin-left:3px;vertical-align:middle;animation:blink 1.1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ═══ FEATURES ═══ */
+.features-section{border-bottom:1px solid var(--rule)}
+.features-header{display:grid;grid-template-columns:364px 1fr;border-bottom:1px solid var(--rule)}
+.features-header-left{border-right:1px solid var(--rule);padding:62px 52px}
+.features-header-right{padding:62px 62px;display:flex;align-items:flex-end}
+.features-header-right p{font-size:17px;line-height:1.7;color:var(--dim);max-width:650px}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.feat{padding:52px 47px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);position:relative;overflow:hidden;transition:background .2s}
+.feat:nth-child(3n){border-right:none}
+.feat:hover{background:rgba(255,255,255,.02)}
+.feat::after{content:'';position:absolute;bottom:0;left:0;width:0;height:3px;background:var(--orange);transition:width .3s ease}
+.feat:hover::after{width:100%}
+.feat-title{font-size:14px;font-weight:700;letter-spacing:4px;color:var(--paper);margin-bottom:18px}
+.feat-body{font-size:14px;line-height:1.75;color:var(--dim);margin-bottom:21px}
+.feat-tag{font-size:13px;color:var(--orange);letter-spacing:1px}
+
+/* ═══ KNOWLEDGE SECTION ═══ */
+.knowledge-section{display:grid;grid-template-columns:364px 1fr;border-bottom:1px solid var(--rule)}
+.knowledge-label-col{border-right:1px solid var(--rule);padding:83px 52px;display:flex;flex-direction:column;justify-content:space-between}
+.knowledge-grid{display:flex;flex-direction:column}
+.knowledge-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule);transition:background .15s}
+.knowledge-row:last-child{border-bottom:none}
+.knowledge-row:hover{background:rgba(255,255,255,.02)}
+.knowledge-left{padding:26px 42px;border-right:1px solid var(--rule);font-size:16px;font-weight:700;letter-spacing:2px;color:var(--paper);display:flex;align-items:center;gap:10px}
+.knowledge-left .tag{font-size:11px;letter-spacing:3px;color:var(--orange);padding:3px 8px;border:1px solid rgba(232,82,26,.3);margin-left:auto;flex-shrink:0}
+.knowledge-right{padding:26px 42px;font-size:14px;line-height:1.6;color:var(--dim);display:flex;align-items:center}
+
+/* ═══ CTA ═══ */
+.cta-section{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.cta-left{border-right:1px solid var(--rule);padding:104px 73px;display:flex;flex-direction:column;justify-content:center}
+.cta-title{font-family:var(--display);font-size:clamp(68px,7vw,125px);line-height:.9;letter-spacing:1px;margin-bottom:42px}
+.cta-title em{color:var(--orange);font-style:normal}
+.cta-body{font-size:16px;line-height:1.8;color:var(--dim);max-width:494px;margin-bottom:52px}
+.cta-buttons{display:flex;gap:0}
+.btn-main{padding:18px 36px;background:var(--orange);color:var(--ink);font-family:var(--mono);font-size:14px;font-weight:800;letter-spacing:4px;border:none;cursor:pointer;transition:background .15s;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.btn-main:hover{background:#c43e10}
+.btn-main svg{flex-shrink:0}
+.btn-ghost{padding:18px 36px;border:1px solid var(--rule);border-left:none;color:var(--dim);font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:4px;transition:border-color .15s,color .15s;display:inline-block}
+.btn-ghost:hover{border-color:var(--dim);color:var(--paper)}
+.cta-right{padding:104px 73px;display:flex;flex-direction:column;justify-content:center}
+.cta-code-block{border:1px solid var(--rule);margin-bottom:42px}
+.ccb-label{padding:13px 21px;font-size:12px;letter-spacing:4px;color:var(--dim);border-bottom:1px solid var(--rule);background:rgba(255,255,255,.02)}
+.ccb-lines{padding:26px 23px;font-size:16px;line-height:2}
+.ccb-comment{color:var(--dim)}
+
+/* ═══ FOOTER ═══ */
+footer{display:grid;grid-template-columns:364px 1fr 364px;border-top:1px solid var(--rule)}
+.foot-brand{border-right:1px solid var(--rule);padding:42px 52px;display:flex;align-items:center;gap:13px;font-size:16px;font-weight:800;letter-spacing:5px}
+.foot-links{padding:42px 52px;display:flex;align-items:center;gap:42px}
+.foot-links a{font-size:13px;letter-spacing:3px;color:var(--dim);transition:color .15s}
+.foot-links a:hover{color:var(--orange)}
+.foot-copy{border-left:1px solid var(--rule);padding:42px 52px;display:flex;align-items:center;font-size:13px;letter-spacing:1px;color:var(--dim);justify-content:flex-end}
+
+/* ═══ REVEAL ═══ */
+.reveal{opacity:0;transform:translateY(21px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:1170px){
+  .hero,.how-section,.terminal-section,.features-header,.knowledge-section,.cta-section{grid-template-columns:1fr}
+  .hero-right,.nav-links{display:none}
+  .how-label-col,.term-info,.features-header-left,.knowledge-label-col,.cta-left{border-right:none;border-bottom:1px solid var(--rule)}
+  .feat-grid{grid-template-columns:1fr}
+  .feat{border-right:none}
+  .knowledge-row{grid-template-columns:1fr}
+  .knowledge-left{border-right:none;border-bottom:1px solid var(--rule)}
+  nav{padding:0 26px}
+  footer{grid-template-columns:1fr}
+  .foot-brand,.foot-links{border:none;border-bottom:1px solid var(--rule)}
+  .foot-copy{border:none;justify-content:flex-start}
+  .hero-left{padding:83px 32px}
+  .term-wrap{padding:32px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">
+    <span style="font-weight:900">TMA</span> <span style="font-weight:500;color:var(--orange)">SPAWNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">HOW IT WORKS</a></li>
+    <li><a href="#features">FEATURES</a></li>
+    <li><a href="#knowledge">KNOWLEDGE</a></li>
+  </ul>
+  <a href="https://t.me/TMASpawnerBot" target="_blank" rel="noopener" class="nav-cta">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.198 2.433a2.242 2.242 0 0 0-1.022.215l-16.5 7.5a2.25 2.25 0 0 0 .126 4.166l3.6 1.2a1 1 0 0 0 .928-.167l7.87-6.296a.75.75 0 0 1 .96 1.15l-6.39 6.39a1 1 0 0 0-.208.98l1.44 4.32a2.25 2.25 0 0 0 4.176.14l6.75-16.5a2.25 2.25 0 0 0-1.73-2.998Z"/></svg>
+    LAUNCH BOT
+  </a>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <div class="hero-left">
+    <div class="hero-wordmark">TMA<br><span class="acc">SPAWNER</span></div>
+    <p class="hero-desc">Idea &rarr; Telegram Mini App in 60 seconds.<br>AI writes the code. Tunnel shows the preview.<br>You ship to 950 million users.</p>
+    <div class="hero-install">
+      <span class="install-label">CREATE</span>
+      <span class="install-cmd">npx @spawn-dock/create my-app</span>
+      <button class="install-copy" onclick="navigator.clipboard.writeText('npx @spawn-dock/create my-app');this.textContent='COPIED';setTimeout(()=>this.textContent='COPY',2000)">COPY</button>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-stat-row">
+      <div class="hero-stat"><div class="stat-big">60s</div><div class="stat-lbl">TO FIRST PREVIEW</div></div>
+      <div class="hero-stat"><div class="stat-big">55+</div><div class="stat-lbl">AI KNOWLEDGE DOCS</div></div>
+      <div class="hero-stat"><div class="stat-big">6</div><div class="stat-lbl">STARTER TEMPLATES</div></div>
+      <div class="hero-stat"><div class="stat-big">1</div><div class="stat-lbl">COMMAND TO START</div></div>
+    </div>
+    <div class="hero-manifesto">
+      <div class="manifesto-text">Your AI knows <em>Telegram</em>,<br><em>TON</em>, and <em>Web3</em>.<br>You just describe what to build.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TICKER ═══ -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item">TMA SPAWNER</span><span class="ticker-item">TELEGRAM MINI APPS</span><span class="ticker-item">TON BLOCKCHAIN</span><span class="ticker-item">AI-POWERED</span><span class="ticker-item">INSTANT PREVIEW</span><span class="ticker-item">ONE COMMAND</span><span class="ticker-item">LIVE TUNNEL</span><span class="ticker-item">SHIP FAST</span>
+    <span class="ticker-item">TMA SPAWNER</span><span class="ticker-item">TELEGRAM MINI APPS</span><span class="ticker-item">TON BLOCKCHAIN</span><span class="ticker-item">AI-POWERED</span><span class="ticker-item">INSTANT PREVIEW</span><span class="ticker-item">ONE COMMAND</span><span class="ticker-item">LIVE TUNNEL</span><span class="ticker-item">SHIP FAST</span>
+  </div>
+</div>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<div class="how-section reveal" id="how">
+  <div class="how-label-col">
+    <div class="section-num">01</div>
+    <div><div class="section-heading">HOW IT<br>WORKS</div><p class="section-sub">One command. Everything configured.<br>No setup rituals.</p></div>
+  </div>
+  <div class="steps-col">
+    <div class="step"><div class="step-n">SPAWN</div><div class="step-body"><div class="step-title">CREATE YOUR APP</div><p class="step-desc">Run one command. TMA Spawner clones the starter template, sets up Next.js + TON Connect + Telegram UI, configures the tunnel, and wires up AI agents. Under 60 seconds.</p><span class="step-visual">npx @spawn-dock/create my-app</span></div></div>
+    <div class="step"><div class="step-n">DEV</div><div class="step-body"><div class="step-title">START BUILDING</div><p class="step-desc">Run <code style="color:var(--orange)">pnpm dev</code> and your local server connects to the TMA Spawner tunnel. A Telegram deep link appears in the console. Open it on your phone. Your app is live.</p><span class="step-visual">pnpm run dev</span></div></div>
+    <div class="step"><div class="step-n">AI</div><div class="step-body"><div class="step-title">LET AI TAKE OVER</div><p class="step-desc">Your AI agent has access to 55+ documents on TMA, TON, wallets, DeFi, and deployment. Describe what you want. It writes the code, knows the APIs, handles the edge cases.</p><span class="step-visual">Claude Code / Cursor / Codex</span></div></div>
+    <div class="step"><div class="step-n">TEST</div><div class="step-body"><div class="step-title">PREVIEW ON REAL TELEGRAM</div><p class="step-desc">Every code change is instantly visible through the tunnel. Test wallet connections, payments, and UI on a real phone, in a real Telegram chat. No deploy needed.</p><span class="step-visual">t.me/TMASpawnerBot/tma?startapp=my-app</span></div></div>
+    <div class="step"><div class="step-n">SHIP</div><div class="step-body"><div class="step-title">DEPLOY ANYWHERE</div><p class="step-desc">Cloudflare Pages, Vercel, GitHub Pages. Pick your target. The starter template supports all of them out of the box. One build, global distribution.</p><span class="step-visual">pnpm run build</span></div></div>
+  </div>
+</div>
+
+<!-- ═══ TERMINAL ═══ -->
+<div class="terminal-section reveal">
+  <div class="term-info">
+    <div class="section-num">02</div>
+    <div class="section-heading">SEE IT.<br>BELIEVE IT.</div>
+    <p class="section-sub">From zero to live Telegram Mini App preview. One terminal. No cloud accounts required.</p>
+    <ul class="feature-list">
+      <li>Next.js + TypeScript + TON Connect out of the box</li>
+      <li>Secure WebSocket tunnel to Telegram preview</li>
+      <li>AI agent with 55+ TMA/TON knowledge docs</li>
+      <li>Telegram deep link printed on startup</li>
+      <li>Works with Claude Code, Cursor, Codex, OpenCode</li>
+      <li>6 production-ready starter templates</li>
+    </ul>
+  </div>
+  <div class="term-wrap">
+    <div class="terminal">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">spawndock &mdash; zsh</span>
+        <span></span>
+      </div>
+      <div class="term-body">
+        <div><span class="p">$ </span><span class="c">npx @spawn-dock/create my-app</span></div>
+        <div class="o ok">&check; Cloned tma-project template</div>
+        <div class="o ok">&check; Applied SpawnDock overlay</div>
+        <div class="o ok">&check; Wrote spawndock.config.json</div>
+        <div class="o ok">&check; Configured dev-tunnel</div>
+        <div class="o ok">&check; MCP knowledge server wired</div>
+        <div class="blank"></div>
+        <div><span class="p">$ </span><span class="c">cd my-app && pnpm run dev</span></div>
+        <div class="o inf">&rarr; Next.js ready on localhost:3000</div>
+        <div class="o inf">&rarr; Tunnel connected to control plane</div>
+        <div class="o ok">&check; AI agent ready (55+ docs loaded)</div>
+        <div class="blank"></div>
+        <div class="o" style="color:var(--orange)">&rarr; Open in Telegram:</div>
+        <div class="o" style="color:var(--paper)">  t.me/TMASpawnerBot/tma?startapp=my-app</div>
+        <div class="blank"></div>
+        <div><span class="p">$ </span><span class="cursor-blink"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FEATURES ═══ -->
+<div class="features-section reveal" id="features">
+  <div class="features-header">
+    <div class="features-header-left"><div class="section-num">03</div><div class="section-heading">FEATURES</div></div>
+    <div class="features-header-right"><p>Everything the Telegram Mini App ecosystem demands. Nothing you'll need to configure yourself.</p></div>
+  </div>
+  <div class="feat-grid">
+    <div class="feat"><div class="feat-title">AI KNOWLEDGE BASE</div><p class="feat-body">55+ curated documents. TMA APIs, TON smart contracts, DeFi patterns, wallet flows, deployment guides. Your AI agent knows the entire ecosystem before you write a single line.</p><div class="feat-tag">@spawn-dock/mcp</div></div>
+    <div class="feat"><div class="feat-title">LIVE TUNNEL</div><p class="feat-body">Your localhost is instantly accessible from any Telegram client. WebSocket connection to the control plane. No ngrok, no Cloudflare tunnel, no config.</p><div class="feat-tag">@spawn-dock/dev-tunnel</div></div>
+    <div class="feat"><div class="feat-title">TON CONNECT</div><p class="feat-body">Wallet authentication, TON transfers, jetton payments, NFT minting. Pre-configured in every project. AI knows every method, every edge case, every TEP standard.</p><div class="feat-tag">Wallets + Payments + NFTs</div></div>
+    <div class="feat"><div class="feat-title">STARTER TEMPLATES</div><p class="feat-body">Shop with cart and checkout. Game with leaderboard. Restaurant menu with delivery. Quiz. Portfolio. Landing. Pick one, customize, ship. Each is production-tested.</p><div class="feat-tag">6 templates included</div></div>
+    <div class="feat"><div class="feat-title">ANY AI AGENT</div><p class="feat-body">Claude Code, Cursor, Codex, OpenCode. The MCP bridge works with any agent that supports the protocol. Same knowledge, same tools, your choice of brain.</p><div class="feat-tag">MCP protocol standard</div></div>
+    <div class="feat"><div class="feat-title">DEPLOY READY</div><p class="feat-body">Cloudflare Pages, Vercel, GitHub Pages. Documented build configs and CI/CD workflows included. From local dev to global CDN in one push.</p><div class="feat-tag">pnpm run build</div></div>
+  </div>
+</div>
+
+<!-- ═══ KNOWLEDGE ═══ -->
+<div class="knowledge-section reveal" id="knowledge">
+  <div class="knowledge-label-col">
+    <div class="section-num">04</div>
+    <div><div class="section-heading">WHAT<br>AI KNOWS</div><p class="section-sub">55+ documents. 29,500+ lines.<br>The complete TMA + TON reference.</p></div>
+  </div>
+  <div class="knowledge-grid">
+    <div class="knowledge-row"><div class="knowledge-left">Telegram Mini Apps<span class="tag">12 DOCS</span></div><div class="knowledge-right">WebApp API, navigation, theming, testing, security, performance, CloudStorage, BiometricManager, advanced features</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">TON Blockchain<span class="tag">15 DOCS</span></div><div class="knowledge-right">Smart contracts in Tolk/Tact/FunC, TVM internals, jettons, NFTs, DeFi, DEX integration, payment channels, DNS, storage</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">TON Connect<span class="tag">3 DOCS</span></div><div class="knowledge-right">Wallet integration, authentication, TON Proof, agentic wallet patterns, multi-message transactions</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">Payments<span class="tag">4 DOCS</span></div><div class="knowledge-right">TON transfers, jetton payments, Telegram Stars, TON Pay, Invoice API. Five payment methods documented</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">Templates<span class="tag">6 DOCS</span></div><div class="knowledge-right">Shop, game, quiz, restaurant menu, portfolio, landing. Full component specs and implementation guides</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">Deployment<span class="tag">3 DOCS</span></div><div class="knowledge-right">Cloudflare Pages, Vercel, GitHub Pages. CI/CD workflows, build configs, SPA routing</div></div>
+    <div class="knowledge-row"><div class="knowledge-left">SDK Reference<span class="tag">10 DOCS</span></div><div class="knowledge-right">@twa-dev/sdk, Bot API, @ton/ton, TON APIs, TEP standards, Blueprint, explorers, Tolk language</div></div>
+  </div>
+</div>
+
+<!-- ═══ CTA ═══ -->
+<div class="cta-section reveal">
+  <div class="cta-left">
+    <div class="cta-title">READY<br>TO <em>SPAWN</em>?</div>
+    <p class="cta-body">One command creates your project. AI agent knows TMA and TON inside out. Tunnel gives you instant preview. You focus on the product, not the plumbing.</p>
+    <div class="cta-buttons">
+      <a href="https://t.me/TMASpawnerBot" target="_blank" rel="noopener" class="btn-main">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.198 2.433a2.242 2.242 0 0 0-1.022.215l-16.5 7.5a2.25 2.25 0 0 0 .126 4.166l3.6 1.2a1 1 0 0 0 .928-.167l7.87-6.296a.75.75 0 0 1 .96 1.15l-6.39 6.39a1 1 0 0 0-.208.98l1.44 4.32a2.25 2.25 0 0 0 4.176.14l6.75-16.5a2.25 2.25 0 0 0-1.73-2.998Z"/></svg>
+        OPEN BOT
+      </a>
+      <a href="https://github.com/SpawnDock" target="_blank" rel="noopener" class="btn-ghost">GITHUB</a>
+    </div>
+  </div>
+  <div class="cta-right">
+    <div class="cta-code-block">
+      <div class="ccb-label">QUICKSTART &mdash; 3 LINES</div>
+      <div class="ccb-lines">
+        <div class="ccb-comment"># 1. scaffold your TMA project</div>
+        <div><span class="p">$ </span><span class="c">npx @spawn-dock/create my-app</span></div>
+        <div class="blank"></div>
+        <div class="ccb-comment"># 2. start dev server + tunnel</div>
+        <div><span class="p">$ </span><span class="c">cd my-app && pnpm run dev</span></div>
+        <div class="blank"></div>
+        <div class="ccb-comment"># 3. open the link in Telegram</div>
+        <div class="o ok">&check; t.me/TMASpawnerBot/tma?startapp=my-app</div>
+      </div>
+    </div>
+    <p style="font-size:11px;line-height:1.7;color:var(--dim)">Next.js + TypeScript + TON Connect + Telegram UI.<br>MIT license. No accounts. No vendor lock-in.</p>
+  </div>
+</div>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="foot-brand">
+    <svg width="18" height="18" viewBox="0 0 64 64" fill="none"><path d="M8 11 L31 32 L8 53" stroke="#E8521A" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 11 L45 32 L22 53" stroke="#E8521A" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"/></svg>
+    TMA Spawner
+  </div>
+  <div class="foot-links">
+    <a href="https://github.com/SpawnDock" target="_blank" rel="noopener">GITHUB</a>
+    <a href="https://t.me/TMASpawnerBot" target="_blank" rel="noopener">TELEGRAM</a>
+    <a href="https://t.me/w3voice" target="_blank" rel="noopener">WEB3 VOICE</a>
+  </div>
+  <div class="foot-copy">TMA Spawner by <span style="color:var(--orange)">SpawnDock</span></div>
+</footer>
+
+<script>
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in')}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
 </html>
