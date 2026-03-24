@@ -40,11 +40,13 @@ jobs:
         shell: bash
         env:
           PROD_VPS_PASSWORD: ${{ secrets.PROD_VPS_PASSWORD }}
+          PROD_QWEN_OAUTH_CREDS: ${{ secrets.PROD_QWEN_OAUTH_CREDS }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.PROD_TELEGRAM_BOT_TOKEN }}
         run: |
           missing=()
           for name in \
             PROD_VPS_PASSWORD \
+            PROD_QWEN_OAUTH_CREDS \
             PROD_TELEGRAM_BOT_TOKEN
           do
             if [[ -z "${!name}" ]]; then
@@ -66,8 +68,10 @@ jobs:
       - name: Deploy production stack
         env:
           PROD_VPS_PASSWORD: ${{ secrets.PROD_VPS_PASSWORD }}
+          PROD_QWEN_OAUTH_CREDS: ${{ secrets.PROD_QWEN_OAUTH_CREDS }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.PROD_TELEGRAM_BOT_TOKEN }}
         run: |
           bash ./scripts/deploy-prod.sh \
             "$PROD_VPS_PASSWORD" \
+            "$PROD_QWEN_OAUTH_CREDS" \
             "$PROD_TELEGRAM_BOT_TOKEN"
