@@ -204,7 +204,7 @@ export async function setMyCommands(token: string): Promise<void> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       commands: [
-        { command: "new", description: "Create TMA and get bootstrap command" },
+        { command: "new", description: "Create project and get workspace link" },
         { command: "launch", description: "Get TMA and preview links for a project" },
         { command: "gettoken", description: "Shared API token for MCP and dev tunnel" },
         { command: "lang", description: "Set language (en or ru)" },

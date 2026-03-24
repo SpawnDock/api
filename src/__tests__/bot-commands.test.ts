@@ -49,35 +49,33 @@ describe("parseCommand", () => {
 });
 
 describe("bot messages", () => {
-  it("createdMessage (ru) has bootstrap and npm run agent only (no preview links yet)", () => {
+  it("createdMessage (ru) has spawn link and command", () => {
     const message = createdMessage(
       "ru",
       "demo-app",
-      "npx -y @spawn-dock/create@beta --token pair_demo",
+      "npx -y @spawn-dock/cli spawn --token pair_demo",
+      "spawndock://spawn?token=pair_demo",
     );
 
     expect(message).not.toContain("Preview URL:");
     expect(message).not.toContain("Telegram Link:");
-    expect(message).not.toContain("TMA URL:");
-    expect(message).not.toContain("Ссылки:");
-    expect(message).not.toContain("Pairing Token:");
-    expect(message).toContain("1. Запусти bootstrap-команду локально:");
-    expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
-    expect(message).toContain("2. После bootstrap запусти агента и превью одной командой:");
-    expect(message).toContain("<code>npm run agent</code>");
-    expect(message).not.toContain("pnpm");
+    expect(message).toContain("Нажми на ссылку, чтобы открыть рабочее окружение:");
+    expect(message).toContain("spawndock://spawn?token=pair_demo");
+    expect(message).toContain("Или запусти команду локально в терминале:");
+    expect(message).toContain("npx -y @spawn-dock/cli spawn --token pair_demo");
   });
 
   it("createdMessage (en) uses English copy", () => {
     const message = createdMessage(
       "en",
       "demo-app",
-      "npx -y @spawn-dock/create@beta --token pair_demo",
+      "npx -y @spawn-dock/cli spawn --token pair_demo",
+      "spawndock://spawn?token=pair_demo",
     );
 
     expect(message).toContain("Project");
-    expect(message).toContain("1. Run the bootstrap command locally:");
-    expect(message).toContain("<code>npm run agent</code>");
+    expect(message).toContain("Click the link to open the workspace:");
+    expect(message).toContain("spawndock://spawn?token=pair_demo");
   });
 
   it("includes TMA and preview links in launchMessage", () => {

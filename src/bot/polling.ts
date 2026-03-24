@@ -158,8 +158,9 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     clearTimeout(ackTimeout);
     const slug = data.project.slug;
     const token = data.pairingToken.token;
-    const bootstrapCmd = `npx -y @spawn-dock/create@beta --token ${token}`;
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(locale, slug, bootstrapCmd));
+    const spawnCmd = `npx -y @spawn-dock/cli spawn --token ${token}`;
+    const spawnLink = `spawndock://spawn?token=${token}`;
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(locale, slug, spawnCmd, spawnLink));
     return;
   }
 
