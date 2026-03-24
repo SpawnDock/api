@@ -38,6 +38,8 @@ print(username, end="")'
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP_ARCHIVE="$(mktemp /tmp/spawndock-api.XXXXXX.tar.gz)"
 TMP_ENV="$(mktemp /tmp/spawndock-api.env.XXXXXX)"
+TMP_DEPLOY_REV="$(mktemp /tmp/spawndock-api.rev.XXXXXX)"
+BUNDLE_REV="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
 
 tar \
   --exclude=".git" \
@@ -48,7 +50,7 @@ tar \
   .
 
 cleanup() {
-  rm -f "$TMP_ARCHIVE" "$TMP_ENV"
+  rm -f "$TMP_ARCHIVE" "$TMP_ENV" "$TMP_DEPLOY_REV"
 }
 trap cleanup EXIT
 
@@ -86,17 +88,18 @@ eval "$SCP '$TMP_ARCHIVE' $SSH_USER@$SSH_HOST:$TARGET_DIR/release.tar.gz"
 eval "$SCP '$TMP_ENV' $SSH_USER@$SSH_HOST:$TARGET_DIR/.env"
 eval "$SSH 'chmod 0600 $TARGET_DIR/.env'"
 eval "$SSH 'cd $TARGET_DIR && tar -xzf release.tar.gz && rm -f release.tar.gz'"
-# Fail fast if the bundle did not ship the sidecar stack (common cause: stale local checkout or wrong CWD).
-eval "$SSH 'cd $TARGET_DIR && grep -q \"^  qwen-search:\" docker-compose.prod.yml'"
+{
+  printf '%s\n' "$BUNDLE_REV"
+  date -u +%Y-%m-%dT%H:%M:%SZ
+} >"$TMP_DEPLOY_REV"
+eval "$SCP '$TMP_DEPLOY_REV' $SSH_USER@$SSH_HOST:$TARGET_DIR/.deploy-revision"
 
-# Recreate everything so added services (e.g. qwen-search) are not skipped; print compose state for debugging.
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml config --services'"
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml build'"
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml up -d --remove-orphans --force-recreate'"
-eval "$SSH 'cd $TARGET_DIR && docker compose -f docker-compose.prod.yml ps -a'"
+# One remote bash script avoids broken nested quoting and guarantees compose runs in the deploy directory.
+eval "$SSH 'cd $TARGET_DIR && bash scripts/remote-up-prod.sh'"
 
 HEALTH_URL="${PUBLIC_ORIGIN%/}/health"
 eval "$SSH 'curl -fsS $HEALTH_URL'"
 
 echo "Deployed SpawnDock API to $PUBLIC_ORIGIN (health: $HEALTH_URL)"
+echo "Bundle git: $BUNDLE_REV — verify remote-up-prod output lists qwen-search and ps -a shows it running or starting."
 echo "API_TOKEN stored in remote $TARGET_DIR/.env (use Telegram /gettoken or read file on host)."

@@ -224,7 +224,12 @@ async function getLatestOffset(token: string): Promise<number> {
 async function main(): Promise<void> {
   const cfg = readBotConfig();
   await deleteWebhook(cfg.telegramBotToken);
-  await setMyCommands(cfg.telegramBotToken);
+  try {
+    await setMyCommands(cfg.telegramBotToken);
+  } catch (err: any) {
+    // Do not exit: polling and typed commands still work; menu may stay stale until Telegram API succeeds.
+    console.error(`setMyCommands failed (menu may be stale): ${err?.message ?? err}`);
+  }
 
   const startOffset = await getLatestOffset(cfg.telegramBotToken);
   console.log(`SpawnDock bot polling started against ${cfg.controlPlaneUrl} (offset=${startOffset})`);
