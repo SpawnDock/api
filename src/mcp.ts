@@ -88,13 +88,15 @@ async function runKnowledgeSearch(query: string): Promise<SearchResult> {
     return sanitizeSearchResultSources(parsed, knowledgeRoot);
   }
 
-  const parsed = await queryQwen(query, {
+  const fullPrompt = buildQwenCodePrompt(query, matches);
+  const parsed = await queryQwen(fullPrompt, {
     apiUrl: config.openrouterApiKey
       ? "https://openrouter.ai/api"
       : config.qwenApiUrl,
     apiKey: config.openrouterApiKey || undefined,
     model: config.openrouterApiKey ? config.openrouterModel : undefined,
     timeoutMs: config.qwenTimeoutMs,
+    preformattedPrompt: true,
   });
   return sanitizeSearchResultSources(parsed, knowledgeRoot);
 }

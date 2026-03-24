@@ -15,7 +15,8 @@ WORKDIR /workspace
 # Runtime wrapper creates ~/.qwen/oauth_creds.json from env and runs qwen.
 COPY docker/qwen-search/entrypoint.sh /usr/local/bin/qwen-entrypoint
 COPY docker/qwen-search/qwen-search.sh /usr/local/bin/qwen-search
-RUN chmod +x /usr/local/bin/qwen-entrypoint /usr/local/bin/qwen-search
+COPY docker/qwen-search/http-server.mjs /opt/qwen-search/http-server.mjs
+RUN chmod +x /usr/local/bin/qwen-entrypoint /usr/local/bin/qwen-search /opt/qwen-search/http-server.mjs
 
 # Default corpus mount point (host maps repo/api/knowledge here with :ro)
 VOLUME ["/corpus"]

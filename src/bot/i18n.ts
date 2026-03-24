@@ -84,9 +84,9 @@ export function getTokenMessage(locale: BotLocale, token: string): string {
 
 export function unknownMessage(locale: BotLocale): string {
   if (locale === "ru") {
-    return "Не понял команду.\n\nИспользуй /new &lt;название проекта&gt; или /help.";
+    return "Не понял команду.\n\nИспользуй /new, /launch, /getToken или /help.";
   }
-  return "I did not understand that command.\n\nUse /new &lt;project title&gt; or /help.";
+  return "I did not understand that command.\n\nUse /new, /launch, /getToken, or /help.";
 }
 
 export function launchUsageMessage(locale: BotLocale): string {

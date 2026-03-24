@@ -64,6 +64,22 @@ describe("queryQwen", () => {
     expect(body.model).toBe("Qwen/Qwen3-Coder");
   });
 
+  it("preformattedPrompt sends a single user message (no duplicate system prompt)", async () => {
+    (fetch as any).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(MOCK_RESPONSE),
+    });
+
+    await queryQwen("full prompt body", {
+      apiUrl: "http://localhost:8080",
+      timeoutMs: 5000,
+      preformattedPrompt: true,
+    });
+
+    const body = JSON.parse((fetch as any).mock.calls[0][1].body);
+    expect(body.messages).toEqual([{ role: "user", content: "full prompt body" }]);
+  });
+
   it("throws on non-ok response", async () => {
     (fetch as any).mockResolvedValue({
       ok: false,

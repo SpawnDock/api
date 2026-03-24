@@ -1,41 +1,48 @@
 # Production stack: MCP + control plane + Telegram bot + reverse proxy (Caddy).
 # External HTTP(S) on ports 80/443 only; mcp-server listens on :3000 inside the Docker network.
 # Configure Caddy via PUBLIC_HOST in `.env` (see OPERATOR.md).
-# QWEN_MODE=container: Docker socket + qwen-search image — see OPERATOR.md.
+# qwen-search: long-running OpenAI-compatible HTTP service (Qwen CLI + /corpus).
+# mcp-server uses QWEN_MODE=http and QWEN_API_URL=http://qwen-search:8790 (set in .env).
 
 name: spawndock-api
 
 services:
-  # One-shot build so `spawndock/qwen-search:prod` exists before mcp-server runs `docker run`.
   qwen-search:
     build:
       context: .
       dockerfile: docker/qwen-search/Dockerfile
     image: spawndock/qwen-search:prod
-    restart: "no"
-    entrypoint: ["/bin/sh", "-c"]
-    command: ["exit 0"]
+    env_file:
+      - .env
+    environment:
+      QWEN_SEARCH_SERVER: "1"
+      QWEN_HTTP_PORT: "8790"
+      QWEN_OAUTH: "true"
+    volumes:
+      - ./knowledge:/corpus:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 25s
+      timeout: 8s
+      retries: 5
+      start_period: 90s
 
   mcp-server:
     build:
       context: .
       dockerfile: Dockerfile
-    # Root allows docker.sock access for QWEN_MODE=container; see OPERATOR.md to harden with DOCKER_GID.
-    user: "0:0"
     env_file:
       - .env
     environment:
       QWEN_CONTAINER_IMAGE: spawndock/qwen-search:prod
-      # Host-absolute path to this repo's knowledge/ (required for QWEN_MODE=container bind mounts)
       QWEN_KNOWLEDGE_HOST_PATH: ${QWEN_KNOWLEDGE_HOST_PATH:-}
     volumes:
       - ./data/state:/app/.spawndock
-      # Host knowledge tree (same path must be passed to docker -v for QWEN_MODE=container)
       - ./knowledge:/app/knowledge:ro
-      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       qwen-search:
-        condition: service_completed_successfully
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 15s

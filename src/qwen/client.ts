@@ -7,6 +7,8 @@ export interface QwenOptions {
   timeoutMs: number;
   apiKey?: string;
   model?: string;
+  /** When true, `query` is already a full prompt (e.g. includes system + knowledge excerpts). */
+  preformattedPrompt?: boolean;
 }
 
 export async function queryQwen(query: string, options: QwenOptions): Promise<SearchResult> {
@@ -24,16 +26,20 @@ export async function queryQwen(query: string, options: QwenOptions): Promise<Se
     headers["Authorization"] = `Bearer ${resolvedApiKey}`;
   }
 
+  const messages = options.preformattedPrompt
+    ? [{ role: "user" as const, content: query }]
+    : [
+        { role: "system" as const, content: SYSTEM_PROMPT },
+        { role: "user" as const, content: query },
+      ];
+
   try {
     const res = await fetch(`${options.apiUrl}/v1/chat/completions`, {
       method: "POST",
       headers,
       body: JSON.stringify({
         model: resolvedModel,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: query },
-        ],
+        messages,
         temperature: 0.3,
       }),
       signal: controller.signal,

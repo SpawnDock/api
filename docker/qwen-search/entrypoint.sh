@@ -13,4 +13,9 @@ ensure_oauth_file() {
 }
 
 ensure_oauth_file
+
+if [ "${QWEN_SEARCH_SERVER:-}" = "1" ]; then
+  exec node /opt/qwen-search/http-server.mjs
+fi
+
 exec /usr/local/bin/qwen-search "$@"
