@@ -3,12 +3,16 @@ set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
   echo "Usage: $0 <ssh-password> <telegram-bot-token> [ssh-host] [ssh-user] [public-origin]" >&2
-  echo "Required env: PROD_QWEN_OAUTH_CREDS (base64 of ~/.qwen/oauth_creds.json)" >&2
+  echo "Required env: PROD_QWEN_OAUTH_CREDS (base64 of ~/.qwen/oauth_creds.json). Do not pass OAuth on the CLI." >&2
   exit 1
 fi
 
 SSH_PASSWORD="$1"
 TELEGRAM_BOT_TOKEN="$2"
+if [[ -z "$TELEGRAM_BOT_TOKEN" ]]; then
+  echo "Telegram bot token (2nd argument) is empty. Fix CI: pass PROD_TELEGRAM_BOT_TOKEN as arg2, not PROD_QWEN_OAUTH_CREDS." >&2
+  exit 1
+fi
 SSH_HOST="${3:-spawn-dock.w3voice.net}"
 SSH_USER="${4:-ops}"
 PUBLIC_ORIGIN="${5:-https://spawn-dock.w3voice.net}"

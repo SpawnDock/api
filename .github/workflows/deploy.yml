@@ -71,7 +71,8 @@ jobs:
           PROD_QWEN_OAUTH_CREDS: ${{ secrets.PROD_QWEN_OAUTH_CREDS }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.PROD_TELEGRAM_BOT_TOKEN }}
         run: |
+          # deploy-prod.sh: arg1=SSH password, arg2=Telegram bot token only.
+          # Qwen OAuth is read from env PROD_QWEN_OAUTH_CREDS (not a CLI arg).
           bash ./scripts/deploy-prod.sh \
             "$PROD_VPS_PASSWORD" \
-            "$PROD_QWEN_OAUTH_CREDS" \
             "$PROD_TELEGRAM_BOT_TOKEN"
