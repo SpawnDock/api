@@ -177,7 +177,17 @@ function runQwenPrompt(prompt) {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new Error(stderr.trim() || `Qwen exited with status ${code}`));
+        const stdout = Buffer.concat(chunks).toString("utf8");
+        const stdoutTrim = stdout.trim();
+        const stderrTrim = stderr.trim();
+        // Include both streams (truncated) to help diagnose OAuth/model/network issues.
+        const stdoutShort = stdoutTrim.length > 2000 ? `${stdoutTrim.slice(0, 2000)}...` : stdoutTrim;
+        const stderrShort = stderrTrim.length > 2000 ? `${stderrTrim.slice(0, 2000)}...` : stderrTrim;
+        const detailParts = [];
+        if (stderrShort) detailParts.push(`stderr: ${stderrShort}`);
+        if (stdoutShort) detailParts.push(`stdout: ${stdoutShort}`);
+        const detail = detailParts.join(" | ");
+        reject(new Error(detail || `Qwen exited with status ${code}`));
         return;
       }
       resolve(Buffer.concat(chunks).toString("utf8"));
