@@ -14,5 +14,6 @@ describe("knowledge OpenAPI contract", () => {
     expect(yaml).toContain("/v1/search");
     expect(yaml).toContain("servers:");
     expect(yaml).toContain("/knowledge/api");
+    expect(yaml).not.toContain("locale");
   });
 });

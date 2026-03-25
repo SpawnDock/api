@@ -42,7 +42,7 @@ async function main() {
   const searchRes = await fetch(`${base}/api/v1/search`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ query: "SpawnDock TMA", locale: "en" }),
+    body: JSON.stringify({ query: "SpawnDock TMA" }),
   });
   const body = await searchRes.text();
   if (!searchRes.ok) {

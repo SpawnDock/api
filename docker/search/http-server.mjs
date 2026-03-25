@@ -62,21 +62,7 @@ function resolveKnowledgeRoot() {
   return "";
 }
 
-function localeDirective(locale) {
-  const l = (locale || "").trim().toLowerCase();
-  if (!l) {
-    return "Write the answer in the same language as the user query.";
-  }
-  if (l === "ru" || l.startsWith("ru-")) {
-    return "You MUST write the entire answer in Russian.";
-  }
-  if (l === "en" || l.startsWith("en-")) {
-    return "You MUST write the entire answer in English.";
-  }
-  return `You MUST write the entire answer in the primary language for locale ${locale} (BCP 47).`;
-}
-
-function buildSearchPrompt(query, locale, matches) {
+function buildSearchPrompt(query, matches) {
   const context =
     matches.length > 0
       ? matches
@@ -89,7 +75,7 @@ function buildSearchPrompt(query, locale, matches) {
 
   return [
     "You are a knowledge assistant for Telegram Mini App (TMA) and SpawnDock documentation.",
-    localeDirective(locale),
+    "Write the answer in the same language as the user query.",
     "When excerpts below are relevant, base your answer strictly on them.",
     'Respond with valid JSON only (no markdown fences): {"answer":"...","sources":[{"file":"path.md","section":"Heading"}]}',
     "List every excerpt source you used in \"sources\"; use [] only if excerpts were not used.",
@@ -113,10 +99,9 @@ function normalizeQueryForCache(q) {
   return q.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-function searchCacheKey(knowledgeRoot, locale, query) {
+function searchCacheKey(knowledgeRoot, query) {
   const mtime = knowledgeRoot ? corpusMaxMtime(knowledgeRoot) : 0;
-  const loc = (locale ?? "").trim().toLowerCase();
-  return `${KNOWLEDGE_CACHE_REVISION}|${mtime}|${loc}|${normalizeQueryForCache(query)}`;
+  return `${KNOWLEDGE_CACHE_REVISION}|${mtime}|${normalizeQueryForCache(query)}`;
 }
 
 function searchCacheGet(key) {
@@ -315,9 +300,9 @@ function normalizeSearchBody(rawText) {
   }
 }
 
-async function runSearchQuery(query, locale) {
+async function runSearchQuery(query) {
   const knowledgeRoot = resolveKnowledgeRoot();
-  const cacheKey = searchCacheKey(knowledgeRoot, locale, query);
+  const cacheKey = searchCacheKey(knowledgeRoot, query);
   const cached = searchCacheGet(cacheKey);
   if (cached) {
     return {
@@ -334,7 +319,7 @@ async function runSearchQuery(query, locale) {
       console.error("knowledge rank error:", err instanceof Error ? err.message : err);
     }
   }
-  const prompt = buildSearchPrompt(query, locale, matches);
+  const prompt = buildSearchPrompt(query, matches);
   const stdout = await runQwenPrompt(prompt);
   const normalized = normalizeSearchBody(extractQwenCliResult(stdout));
   let sources = normalized.sources;
@@ -342,7 +327,6 @@ async function runSearchQuery(query, locale) {
     sources = matches.map((m) => ({ file: m.file, section: m.section }));
   }
   const meta = {};
-  if (locale) meta.locale_requested = locale;
   const result = { answer: normalized.answer, sources, meta };
   searchCacheSet(cacheKey, result);
   return result;
@@ -446,14 +430,13 @@ async function handleRequest(req, res) {
       return;
     }
     const query = typeof json.query === "string" ? json.query : "";
-    const locale = typeof json.locale === "string" ? json.locale : undefined;
     if (!query.trim()) {
       sendError(res, 400, "validation_error", "Field \"query\" is required and must be non-empty");
       return;
     }
 
     try {
-      const result = await runSearchQuery(query, locale);
+      const result = await runSearchQuery(query);
       sendJson(res, 200, result);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

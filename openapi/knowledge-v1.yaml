@@ -49,9 +49,7 @@ paths:
               properties:
                 query:
                   type: string
-                locale:
-                  type: string
-                  description: Preferred response locale (e.g. en, ru)
+                  description: Natural-language question; response language follows the query language.
       responses:
         "200":
           description: Search result
