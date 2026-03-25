@@ -41,12 +41,12 @@ describe("bot messages", () => {
   it("createdMessage uses English bootstrap copy", () => {
     const message = createdMessage(
       "demo-app",
-      "npx @spawn-dock/create --token pair_demo",
+      "npx -y @spawn-dock/create --token pair_demo",
     );
 
     expect(message).toContain("Project demo-app created.");
     expect(message).toContain("1. Run the bootstrap command locally:");
-    expect(message).toContain("npx @spawn-dock/create --token pair_demo");
+    expect(message).toContain("npx -y @spawn-dock/create --token pair_demo");
     expect(message).toContain("2. After bootstrap, run:");
     expect(message).toContain("pnpm run dev");
     expect(message).not.toContain("Links:");
