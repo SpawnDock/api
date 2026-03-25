@@ -1,0 +1,9 @@
+{
+  "name": "@spawndock/search-ranker",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "minisearch": "^7.1.0"
+  }
+}

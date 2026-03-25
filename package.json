@@ -8,6 +8,7 @@
     "start": "node dist/index.js",
     "dev": "tsx --env-file=.env src/index.ts",
     "test": "vitest run",
+    "test:search-rank": "cd docker/search && npm ci --omit=dev && node --test rank.test.mjs",
     "smoke:knowledge": "node scripts/smoke-knowledge-search.mjs",
     "bot": "node --env-file=.env dist/bot/polling.js",
     "bot:dev": "tsx --env-file=.env src/bot/polling.ts",
