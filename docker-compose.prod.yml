@@ -19,6 +19,7 @@ services:
       SEARCH_SERVER: "1"
       QWEN_HTTP_PORT: "8790"
       QWEN_OAUTH: "true"
+      KNOWLEDGE_ROOT: /corpus
     volumes:
       - ./knowledge:/corpus:ro
     restart: unless-stopped

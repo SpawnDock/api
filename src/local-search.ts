@@ -133,7 +133,7 @@ export function rankDocuments(
 export function tokenizeQuery(query: string): ReadonlyArray<string> {
   return query
     .toLowerCase()
-    .split(/[^a-z0-9]+/g)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token.length >= MIN_TOKEN_LENGTH && !STOP_WORDS.has(token));
 }
 

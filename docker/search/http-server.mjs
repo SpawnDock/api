@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { rankKnowledgeForQuery } from "./knowledge-rank.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.SEARCH_HTTP_PORT || process.env.QWEN_HTTP_PORT || "8790", 10);
@@ -42,6 +43,61 @@ function openapiPath() {
   const container = "/opt/search/openapi.yaml";
   if (existsSync(container)) return container;
   return join(__dirname, "..", "..", "openapi", "knowledge-v1.yaml");
+}
+
+/** Corpus: prod mounts repo `knowledge` at /corpus; image also bakes /opt/search/knowledge. */
+function resolveKnowledgeRoot() {
+  const fromEnv = (process.env.KNOWLEDGE_ROOT || "").trim();
+  if (fromEnv && existsSync(fromEnv)) {
+    return fromEnv;
+  }
+  const candidates = ["/corpus", "/opt/search/knowledge", join(__dirname, "..", "..", "knowledge")];
+  for (const c of candidates) {
+    if (existsSync(c)) {
+      return c;
+    }
+  }
+  return "";
+}
+
+function localeDirective(locale) {
+  const l = (locale || "").trim().toLowerCase();
+  if (!l) {
+    return "Write the answer in the same language as the user query.";
+  }
+  if (l === "ru" || l.startsWith("ru-")) {
+    return "You MUST write the entire answer in Russian.";
+  }
+  if (l === "en" || l.startsWith("en-")) {
+    return "You MUST write the entire answer in English.";
+  }
+  return `You MUST write the entire answer in the primary language for locale ${locale} (BCP 47).`;
+}
+
+function buildSearchPrompt(query, locale, matches) {
+  const context =
+    matches.length > 0
+      ? matches
+          .map(
+            (m, i) =>
+              [`Source ${i + 1}: ${m.file}`, `Section: ${m.section}`, `Snippet: ${m.snippet}`].join("\n"),
+          )
+          .join("\n\n")
+      : "No local documentation excerpts were retrieved for this query (corpus missing or no token overlap).";
+
+  return [
+    "You are a knowledge assistant for Telegram Mini App (TMA) and SpawnDock documentation.",
+    localeDirective(locale),
+    "When excerpts below are relevant, base your answer strictly on them.",
+    'Respond with valid JSON only (no markdown fences): {"answer":"...","sources":[{"file":"path.md","section":"Heading"}]}',
+    "List every excerpt source you used in \"sources\"; use [] only if excerpts were not used.",
+    "",
+    "Relevant local knowledge excerpts:",
+    context,
+    "",
+    "User query:",
+    query,
+  ].join("\n");
 }
 
 function readOpenapiYaml() {
@@ -222,11 +278,25 @@ function normalizeSearchBody(rawText) {
 }
 
 async function runSearchQuery(query, locale) {
-  const stdout = await runQwenPrompt(query);
+  const knowledgeRoot = resolveKnowledgeRoot();
+  let matches = [];
+  if (knowledgeRoot) {
+    try {
+      matches = rankKnowledgeForQuery(query, knowledgeRoot);
+    } catch (err) {
+      console.error("knowledge rank error:", err instanceof Error ? err.message : err);
+    }
+  }
+  const prompt = buildSearchPrompt(query, locale, matches);
+  const stdout = await runQwenPrompt(prompt);
   const normalized = normalizeSearchBody(extractQwenCliResult(stdout));
+  let sources = normalized.sources;
+  if (sources.length === 0 && matches.length > 0) {
+    sources = matches.map((m) => ({ file: m.file, section: m.section }));
+  }
   const meta = {};
   if (locale) meta.locale_requested = locale;
-  return { answer: normalized.answer, sources: normalized.sources, meta };
+  return { answer: normalized.answer, sources, meta };
 }
 
 function sendJson(res, status, body) {

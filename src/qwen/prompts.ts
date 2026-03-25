@@ -3,7 +3,7 @@ You have access to documentation files in /data/knowledge/.
 
 When answering questions:
 1. Search the documentation files for relevant information
-2. Provide a clear, actionable answer in Russian
+2. Provide a clear, actionable answer in the same language as the user query
 3. Include code examples when applicable
 4. Always respond with valid JSON in this format:
 {

@@ -13,6 +13,10 @@ describe("tokenizeQuery", () => {
   it("drops short tokens and stop words", () => {
     expect(tokenizeQuery("What is a Telegram Mini App?")).toEqual(["telegram", "mini", "app"]);
   });
+
+  it("keeps Cyrillic words as tokens", () => {
+    expect(tokenizeQuery("как сделать TMA")).toEqual(["как", "сделать", "tma"]);
+  });
 });
 
 describe("rankDocuments", () => {
@@ -31,6 +35,18 @@ describe("rankDocuments", () => {
     const results = rankDocuments("telegram mini app testing", documents);
     expect(results[0]?.file).toBe("guides/testing-tma.md");
     expect(results[0]?.section).toBe("Testing");
+  });
+
+  it("matches Cyrillic query tokens in corpus text", () => {
+    const ruDocs = [
+      {
+        file: "guides/ru-tma.md",
+        content: "# Руководство\nКак сделать TMA в Telegram Mini App.",
+      },
+    ];
+    const results = rankDocuments("как сделать TMA", ruDocs);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0]?.file).toBe("guides/ru-tma.md");
   });
 });
 
