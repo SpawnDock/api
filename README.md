@@ -260,6 +260,11 @@ npm-пакет `mcp-tma-client` в `packages/mcp-tma-client/`. Работает 
 }
 ```
 
+## Спецификации (PRD)
+
+- `docs/PRD-public-knowledge-search-service.md` — публичный `/knowledge` API
+- `docs/PRD-usage-dashboard-minimal.md` — минимальная панель использования (search, mcp, bot, tunnel, landing)
+
 ## Структура проекта
 
 ```
