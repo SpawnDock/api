@@ -158,9 +158,15 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     clearTimeout(ackTimeout);
     const slug = data.project.slug;
     const token = data.pairingToken.token;
-    const spawnCmd = `npx -y @spawn-dock/cli spawn --token ${token}`;
-    const spawnLink = `spawndock://spawn?token=${token}`;
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, createdMessage(locale, slug, spawnCmd, spawnLink));
+    const bootstrapCmd = `npx @spawn-dock/create --token ${token}`;
+    const previewUrl = data.launchUrl;
+    const tmaUrl = buildGatewayMiniAppUrl(previewUrl, slug);
+    const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, slug);
+    await sendMessage(
+      cfg.telegramBotToken,
+      msg.chat.id,
+      createdMessage(locale, slug, bootstrapCmd, previewUrl, telegramMiniAppUrl, tmaUrl),
+    );
     return;
   }
 
