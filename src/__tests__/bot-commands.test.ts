@@ -49,33 +49,42 @@ describe("parseCommand", () => {
 });
 
 describe("bot messages", () => {
-  it("createdMessage (ru) has spawn link and command", () => {
+  it("createdMessage (ru) includes bootstrap steps and links", () => {
     const message = createdMessage(
       "ru",
       "demo-app",
-      "npx -y @spawn-dock/cli spawn --token pair_demo",
-      "spawndock://spawn?token=pair_demo",
+      "npx @spawn-dock/create --token pair_demo",
+      "https://spawn-dock.example/preview/demo-app",
+      "https://t.me/TMASpawnerBot/tma?startapp=demo-app",
+      "https://spawn-dock.example/tma?tgWebAppStartParam=demo-app",
     );
 
-    expect(message).not.toContain("Preview URL:");
-    expect(message).not.toContain("Telegram Link:");
-    expect(message).toContain("Нажми на ссылку, чтобы открыть рабочее окружение:");
-    expect(message).toContain("spawndock://spawn?token=pair_demo");
-    expect(message).toContain("Или запусти команду локально в терминале:");
-    expect(message).toContain("npx -y @spawn-dock/cli spawn --token pair_demo");
+    expect(message).toContain("Проект demo-app создан.");
+    expect(message).toContain("1. Запусти bootstrap-команду локально:");
+    expect(message).toContain("npx @spawn-dock/create --token pair_demo");
+    expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
+    expect(message).toContain("2. После bootstrap запусти:");
+    expect(message).toContain("pnpm run dev");
+    expect(message).toContain("Preview URL:");
+    expect(message).toContain("Telegram Link:");
+    expect(message).toContain("TMA URL:");
   });
 
-  it("createdMessage (en) uses English copy", () => {
+  it("createdMessage (en) uses English bootstrap copy", () => {
     const message = createdMessage(
       "en",
       "demo-app",
-      "npx -y @spawn-dock/cli spawn --token pair_demo",
-      "spawndock://spawn?token=pair_demo",
+      "npx @spawn-dock/create --token pair_demo",
+      "https://spawn-dock.example/preview/demo-app",
+      "https://t.me/TMASpawnerBot/tma?startapp=demo-app",
+      "https://spawn-dock.example/tma?tgWebAppStartParam=demo-app",
     );
 
-    expect(message).toContain("Project");
-    expect(message).toContain("Click the link to open the workspace:");
-    expect(message).toContain("spawndock://spawn?token=pair_demo");
+    expect(message).toContain("Project demo-app created.");
+    expect(message).toContain("1. Run the bootstrap command locally:");
+    expect(message).toContain("npx @spawn-dock/create --token pair_demo");
+    expect(message).toContain("2. After bootstrap, run:");
+    expect(message).toContain("pnpm run dev");
   });
 
   it("includes TMA and preview links in launchMessage", () => {

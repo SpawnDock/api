@@ -96,26 +96,47 @@ export function launchUsageMessage(locale: BotLocale): string {
   return "Use /launch &lt;slug&gt; to get the preview URL and current tunnel status.";
 }
 
-export function createdMessage(locale: BotLocale, slug: string, spawnCmd: string, spawnLink: string): string {
+export function createdMessage(
+  locale: BotLocale,
+  slug: string,
+  bootstrapCmd: string,
+  previewUrl: string,
+  telegramMiniAppUrl: string,
+  tmaUrl: string,
+): string {
   if (locale === "ru") {
     return [
-      `Проект <b>${esc(slug)}</b> создан.`,
+      `Проект ${esc(slug)} создан.`,
       "",
-      "Нажми на ссылку, чтобы открыть рабочее окружение:",
-      renderLink(spawnLink),
+      "1. Запусти bootstrap-команду локально:",
+      `<code>${esc(bootstrapCmd)}</code>`,
       "",
-      "Или запусти команду локально в терминале:",
-      `<code>${esc(spawnCmd)}</code>`
+      "Эту команду можно запускать повторно для этого проекта.",
+      "",
+      "2. После bootstrap запусти:",
+      "<code>pnpm run dev</code>",
+      "",
+      "Ссылки:",
+      `Preview URL: ${renderLink(previewUrl)}`,
+      `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+      `TMA URL: ${renderLink(tmaUrl)}`,
     ].join("\n");
   }
   return [
-    `Project <b>${esc(slug)}</b> created.`,
+    `Project ${esc(slug)} created.`,
     "",
-    "Click the link to open the workspace:",
-    renderLink(spawnLink),
+    "1. Run the bootstrap command locally:",
+    `<code>${esc(bootstrapCmd)}</code>`,
     "",
-    "Or run this command locally in your terminal:",
-    `<code>${esc(spawnCmd)}</code>`
+    "You can run this command again for the same project.",
+    "",
+    "2. After bootstrap, run:",
+    "<code>pnpm run dev</code>",
+    "",
+    "Links:",
+    `Preview URL: ${renderLink(previewUrl)}`,
+    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
 
