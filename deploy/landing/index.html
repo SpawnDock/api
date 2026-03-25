@@ -79,7 +79,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 /* bot commands */
 .cmds{display:contents}
 .cmd{grid-column:1;display:grid;grid-template-columns:9.375vw 1fr;border-top:1px solid var(--rule);border-right:1px solid var(--rule)}
-.cmd-1{grid-row:2}.cmd-2{grid-row:3}.cmd-3{grid-row:4}
+.cmd-1{grid-row:2}.cmd-2{grid-row:3}.cmd-3{grid-row:4}.cmd-4{grid-row:5}
 .cmd-empty{grid-column:1;border-top:1px solid var(--rule);border-right:1px solid var(--rule)}
 .cmd-empty-4{grid-row:5}.cmd-empty-5{grid-row:6;border-bottom:1px solid var(--rule)}
 .cmd-n{padding:0 0.833vw;border-right:1px solid var(--rule);font-family:var(--mono);font-size:0.677vw;font-weight:700;color:var(--orange);display:flex;align-items:center;white-space:nowrap;transition:color .15s,text-shadow .15s}
@@ -108,16 +108,52 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 .mid-val b{color:var(--orange);transition:color .15s,text-shadow .15s}
 .mid-cell:hover .mid-val b{color:var(--orange-glow);text-shadow:0 0 0.5vw rgba(255,102,0,.6),0 0 1.5vw rgba(255,102,0,.2)}
 
-.bottom{grid-column:1/-1;grid-row:9;display:flex;align-items:center;border-top:1px solid var(--rule);padding:0 1.875vw;height:4.583vw}
+.bottom{grid-column:1/-1;grid-row:9;display:flex;align-items:center;border-top:1px solid var(--rule);padding:0 1.875vw;height:4.583vw;position:relative}
 .bottom-brand{display:flex;align-items:center;gap:0.417vw;font-weight:400;font-size:0.625vw;letter-spacing:0.052vw;color:var(--dim);margin-right:auto}
 .bottom-brand img{width:1.042vw;height:1.042vw;border-radius:0.26vw}
 .bottom-brand .acc{font-weight:700;color:var(--paper)}
 .bottom-links{display:flex;gap:1.25vw}
-.bottom-links a{font-family:var(--mono);font-size:0.625vw;letter-spacing:0.104vw;color:var(--dim);text-shadow:0 0 0 transparent;transition:color .15s,text-shadow .15s}
+.bottom-slogan{font-family:var(--mono);font-size:0.677vw;letter-spacing:0.156vw;color:var(--dim);font-weight:700;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.bottom-links a{font-family:var(--mono);font-size:0.625vw;letter-spacing:0.104vw;color:var(--orange);text-shadow:0 0 0 transparent;transition:color .15s,text-shadow .15s}
 .bottom-links a:hover{color:#FF6600;text-shadow:0 0 0.5vw rgba(255,102,0,.8),0 0 1.5vw rgba(255,102,0,.4),0 0 3vw rgba(255,102,0,.15)}
 
+/* ── RESPONSIVE: split-screen (JS-driven via .narrow class) ── */
+html.narrow,html.narrow body{height:auto;overflow:auto}
+html.narrow .page{display:flex;flex-direction:column;height:auto;min-height:100vh}
+html.narrow .left,html.narrow .right{display:block;border-right:none}
+html.narrow .left{border-bottom:1px solid var(--rule)}
+html.narrow .left-top,html.narrow .right-top{padding:28px 24px 16px;display:flex;flex-direction:column;grid-column:unset;grid-row:unset;border-right:none}
+html.narrow .label{margin-bottom:20px;font-size:15px;letter-spacing:4px}
+html.narrow .wm{font-size:clamp(40px,9vw,80px);letter-spacing:-2px;margin-bottom:16px}
+html.narrow .left-desc{font-size:14px;margin-bottom:18px;max-width:none}
+html.narrow .left-cta{font-size:13px;padding:12px 24px;gap:8px;letter-spacing:2px;margin-bottom:18px}
+html.narrow .left-cta svg{width:14px;height:14px}
+html.narrow .right-cta{font-size:13px;padding:12px 24px;letter-spacing:1px;margin-bottom:18px}
+html.narrow .cmds,html.narrow .pkgs{display:block}
+html.narrow .cmd,html.narrow .pkg{grid-column:unset;grid-row:unset;display:grid;border-top:1px solid var(--rule);border-right:none}
+html.narrow .cmd{grid-template-columns:160px 1fr}
+html.narrow .pkg{grid-template-columns:130px 1fr}
+html.narrow .cmd-empty{display:none}
+html.narrow .cmd-n{padding:0 16px;height:34px;font-size:13px;border-right:1px solid var(--rule)}
+html.narrow .cmd-d{padding:0 16px;height:34px;font-size:13px}
+html.narrow .pkg-n{padding:0 16px;height:34px;font-size:12px;letter-spacing:1px;border-right:1px solid var(--rule)}
+html.narrow .pkg-d{padding:0 16px;height:34px;font-size:13px}
+html.narrow .mid-title{grid-column:unset;grid-row:unset;padding:10px 20px;font-size:12px;letter-spacing:3px;border-top:1px solid var(--rule)}
+html.narrow .mid-bar{grid-column:unset;grid-row:unset;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule)}
+html.narrow .mid-cell{padding:10px 14px;font-size:11px;letter-spacing:1px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+html.narrow .mid-cell:last-child{border-right:1px solid var(--rule)}
+html.narrow .mid-cell:nth-child(3n){border-right:none}
+html.narrow .mid-cell:nth-child(n+4){border-bottom:none}
+html.narrow .mid-val{font-size:14px;margin-bottom:2px}
+html.narrow .bottom{grid-column:unset;grid-row:unset;padding:0 20px;height:44px}
+html.narrow .bottom-brand{font-size:12px;gap:8px;letter-spacing:1px}
+html.narrow .bottom-brand img{width:18px;height:18px;border-radius:4px}
+html.narrow .bottom-slogan{display:none}
+html.narrow .bottom-links{gap:20px}
+html.narrow .bottom-links a{font-size:12px;letter-spacing:2px}
+
 /* ── RESPONSIVE: tablet ── */
-@media(max-width:900px){
+@media(max-width:1100px){
   :root{--row-h:36px}
   html,body{height:auto;overflow:auto}
   .page{display:flex;flex-direction:column;height:auto;min-height:100vh}
@@ -159,10 +195,11 @@ a{color:inherit;text-decoration:none;cursor:pointer}
   .mid-val{font-size:14px;margin-bottom:2px}
 
   /* footer */
-  .bottom{grid-column:unset;grid-row:unset;padding:0 20px;height:9.78vw}
+  .bottom{grid-column:unset;grid-row:unset;padding:0 20px;height:44px}
   .bottom-brand .powered-text{display:none}
   .bottom-brand{font-size:12px;gap:8px;letter-spacing:1px}
   .bottom-brand img{width:20px;height:20px;border-radius:5px}
+  .bottom-slogan{display:none}
   .bottom-links{gap:24px}
   .bottom-links a{font-size:12px;letter-spacing:2px}
 }
@@ -195,6 +232,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 
   .bottom{padding:0 16px;height:40px}
   .bottom-brand{font-size:12px;letter-spacing:3px}
+  .bottom-slogan{display:none}
   .bottom-links{gap:16px}
   .bottom-links a{font-size:11px;letter-spacing:1px}
 }
@@ -223,7 +261,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
       <div class="cmd cmd-1"><div class="cmd-n">/new &lt;title&gt;</div><div class="cmd-d">Register project, get bootstrap token</div></div>
       <div class="cmd cmd-2"><div class="cmd-n">/launch &lt;slug&gt;</div><div class="cmd-d">Preview URL, gateway, tunnel status</div></div>
       <div class="cmd cmd-3"><div class="cmd-n">/help</div><div class="cmd-d">List commands</div></div>
-      <div class="cmd-empty cmd-empty-4"></div>
+      <div class="cmd cmd-4"><div class="cmd-n">/gettoken</div><div class="cmd-d">MCP API key for AI agents</div></div>
       <div class="cmd-empty cmd-empty-5"></div>
     </div>
   </div>
@@ -242,13 +280,13 @@ a{color:inherit;text-decoration:none;cursor:pointer}
       <div class="pkg pkg-1"><div class="pkg-n">CREATE</div><div class="pkg-d">Bootstrap CLI — clones, configures, links</div></div>
       <div class="pkg pkg-2"><div class="pkg-n">TMA-PROJECT</div><div class="pkg-d">Next.js + TON Connect + Telegram UI</div></div>
       <div class="pkg pkg-3"><div class="pkg-n">DEV-TUNNEL</div><div class="pkg-d">localhost to Telegram preview</div></div>
-      <div class="pkg pkg-4"><div class="pkg-n">MCP-CLIENT</div><div class="pkg-d">AI knowledge bridge via MCP</div></div>
+      <div class="pkg pkg-4"><div class="pkg-n">MCP</div><div class="pkg-d">TMA + TON knowledge base for AI agents</div></div>
       <div class="pkg pkg-5"><div class="pkg-n">CLI</div><div class="pkg-d">Agent launcher in project scope</div></div>
     </div>
   </div>
 
   <!-- KNOWLEDGE BAR -->
-  <div class="mid-title">KNOWLEDGE BASE</div>
+  <div class="mid-title">KNOWLEDGE BASE · AI-SEARCHABLE</div>
   <div class="mid-bar">
     <div class="mid-cell"><div class="mid-val"><b>12</b> TMA</div>WebApp, navigation, theming</div>
     <div class="mid-cell"><div class="mid-val"><b>17</b> TON</div>Contracts, jettons, NFTs, DeFi</div>
@@ -261,6 +299,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
   <!-- FOOTER BAR -->
   <div class="bottom">
     <div class="bottom-brand"><span class="powered-text">Powered by </span><img src="spawndock-logo.png" alt="SpawnDock"> <span class="acc">SpawnDock</span></div>
+    <div class="bottom-slogan">SPAWN TOKEN > BUILD TMA > PREVIEW LIVE</div>
     <div class="bottom-links">
       <a href="https://github.com/SpawnDock" target="_blank" rel="noopener">GITHUB</a>
       <a href="https://t.me/TMASpawnerBot" target="_blank" rel="noopener">BOT</a>
@@ -383,6 +422,18 @@ a{color:inherit;text-decoration:none;cursor:pointer}
     }, 2000 + Math.random() * 5000);
   }
   schedule();
+})();
+</script>
+
+<script>
+// Split-screen / square viewport detector
+(function(){
+  function check(){
+    document.documentElement.classList.toggle('narrow',
+      window.innerWidth / window.innerHeight <= 1.25 && window.innerWidth > 480);
+  }
+  window.addEventListener('resize', check);
+  check();
 })();
 </script>
 </body>
