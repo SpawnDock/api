@@ -19,12 +19,17 @@ export const config = {
   get qwenMode() {
     return readQwenMode();
   },
+  /** Base URL for knowledge search sidecar (no path suffix). */
+  searchApiBaseUrl: process.env.SEARCH_API_URL || process.env.QWEN_API_URL || "http://localhost:8080",
+  /** When true, HTTP mode uses POST /knowledge/api/v1/search instead of OpenAI-compatible chat. */
+  searchRestApi:
+    process.env.SEARCH_REST_API === "1" || process.env.SEARCH_REST_API?.toLowerCase() === "true",
   qwenApiUrl: process.env.QWEN_API_URL || "http://localhost:8080",
   qwenTimeoutMs: parseInt(process.env.QWEN_TIMEOUT_MS || "60000", 10),
   qwenCodeCommand: process.env.QWEN_CODE_COMMAND || "qwen",
   qwenCodeCwd: process.env.QWEN_CODE_CWD || process.cwd(),
   qwenCodeAuthType: (process.env.QWEN_CODE_AUTH_TYPE || "qwen-oauth") as "qwen-oauth" | "openai",
-  qwenContainerImage: process.env.QWEN_CONTAINER_IMAGE || "spawndock/qwen-search:local",
+  qwenContainerImage: process.env.QWEN_CONTAINER_IMAGE || "spawndock/search:local",
   qwenContainerRuntime: readContainerRuntime(),
   qwenContainerCorpusPath: process.env.QWEN_CONTAINER_CORPUS_PATH || "/corpus",
   get qwenKnowledgeHostPath() {

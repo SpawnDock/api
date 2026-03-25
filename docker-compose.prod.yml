@@ -1,28 +1,33 @@
 # Production stack: MCP + control plane + Telegram bot + reverse proxy (Caddy).
 # External HTTP(S) on ports 80/443 only; mcp-server listens on :3000 inside the Docker network.
 # Configure Caddy via PUBLIC_HOST in `.env` (see OPERATOR.md).
-# qwen-search: long-running OpenAI-compatible HTTP service (Qwen CLI + /corpus).
-# mcp-server uses QWEN_MODE=http and QWEN_API_URL=http://qwen-search:8790 (set in .env).
+# search: knowledge sidecar + public /knowledge (Swagger) and /knowledge/api/v1/* REST.
+# mcp-server uses SEARCH_REST_API=true + SEARCH_API_URL=http://search:8790 (set in .env).
 
 name: spawndock-api
 
 services:
-  qwen-search:
+  search:
     build:
       context: .
-      dockerfile: docker/qwen-search/Dockerfile
-    image: spawndock/qwen-search:prod
+      dockerfile: docker/search/Dockerfile
+    image: spawndock/search:prod
     env_file:
       - .env
     environment:
       QWEN_SEARCH_SERVER: "1"
+      SEARCH_SERVER: "1"
       QWEN_HTTP_PORT: "8790"
       QWEN_OAUTH: "true"
     volumes:
       - ./knowledge:/corpus:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:8790/knowledge/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
       interval: 25s
       timeout: 8s
       retries: 5
@@ -35,13 +40,16 @@ services:
     env_file:
       - .env
     environment:
-      QWEN_CONTAINER_IMAGE: spawndock/qwen-search:prod
+      SEARCH_REST_API: "true"
+      SEARCH_API_URL: http://search:8790
+      QWEN_API_URL: http://search:8790
+      QWEN_CONTAINER_IMAGE: spawndock/search:prod
       QWEN_KNOWLEDGE_HOST_PATH: ${QWEN_KNOWLEDGE_HOST_PATH:-}
     volumes:
       - ./data/state:/app/.spawndock
       - ./knowledge:/app/knowledge:ro
     depends_on:
-      qwen-search:
+      search:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
@@ -76,7 +84,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    # Only PUBLIC_HOST is passed in (Caddyfile). Compose still reads PUBLIC_HOST from `.env` for substitution below.
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-:80}
     volumes:

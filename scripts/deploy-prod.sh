@@ -76,11 +76,13 @@ CONTROL_PLANE_URL=$BOT_CONTROL_PLANE_URL
 BOT_POLL_TIMEOUT=25
 RATE_LIMIT_RPS=10
 QWEN_MODE=http
-QWEN_API_URL=http://qwen-search:8790
+SEARCH_REST_API=true
+SEARCH_API_URL=http://search:8790
+QWEN_API_URL=http://search:8790
 QWEN_TIMEOUT_MS=60000
 QWEN_CODE_COMMAND=qwen
 QWEN_CODE_AUTH_TYPE=qwen-oauth
-QWEN_CONTAINER_IMAGE=spawndock/qwen-search:prod
+QWEN_CONTAINER_IMAGE=spawndock/search:prod
 QWEN_KNOWLEDGE_HOST_PATH=${TARGET_DIR}/knowledge
 PROD_QWEN_OAUTH_CREDS=${QWEN_OAUTH_CREDS_B64}
 QWEN_OAUTH_CREDS_B64=${QWEN_OAUTH_CREDS_B64}
@@ -105,5 +107,5 @@ HEALTH_URL="${PUBLIC_ORIGIN%/}/health"
 eval "$SSH 'curl -fsS $HEALTH_URL'"
 
 echo "Deployed SpawnDock API to $PUBLIC_ORIGIN (health: $HEALTH_URL)"
-echo "Bundle git: $BUNDLE_REV — verify remote-up-prod output lists qwen-search and ps -a shows it running or starting."
+echo "Bundle git: $BUNDLE_REV — verify remote-up-prod output lists search and ps -a shows it running or starting."
 echo "API_TOKEN stored in remote $TARGET_DIR/.env (use Telegram /gettoken or read file on host)."

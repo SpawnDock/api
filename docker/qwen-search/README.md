@@ -1,6 +1,8 @@
-# Qwen search container (SpawnDock API / MCP)
+# Qwen search container (legacy Docker path)
 
-OCI image that installs **@qwen-code/qwen-code** and runs `qwen-search` as `ENTRYPOINT`. The API server (`repo/api`) invokes this image for `QWEN_MODE=container` MCP search.
+**Production sidecar:** use [docker/search/](../search/README.md) and image `spawndock/search:*`. `docker-compose.prod.yml` builds from `docker/search/Dockerfile`. This folder remains for older references.
+
+OCI image that installs **@qwen-code/qwen-code** and runs `qwen-search` as `ENTRYPOINT`. The API server (`repo/api`) invokes this image for `QWEN_MODE=container` MCP search (image name defaults to `spawndock/search:local` in config).
 
 ## Build
 

@@ -68,7 +68,7 @@ describe("runQwenSearchInContainer", () => {
     });
 
     await runQwenSearchInContainer({
-      image: "spawndock/qwen-search:local",
+      image: "spawndock/search:local",
       runtime: "docker",
       hostKnowledgePath: "/host/knowledge",
       containerCorpusPath: "/corpus",
@@ -85,7 +85,7 @@ describe("runQwenSearchInContainer", () => {
         "--rm",
         "-v",
         expect.stringMatching(/\/host\/knowledge:\/corpus:ro$/),
-        "spawndock/qwen-search:local",
+        "spawndock/search:local",
         "--term",
         "test prompt",
         "--output-format",

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { queryQwen } from "./qwen/client.js";
+import { queryKnowledgeSearchHttp } from "./qwen/search-http.js";
 import { config } from "./config.js";
 import { getKnowledgeRootDir, searchLocalKnowledge, searchLocalKnowledgeContext } from "./local-search.js";
 import { buildQwenCodePrompt, extractQwenCodeResult, queryQwenCode } from "./qwen/code.js";
@@ -89,6 +90,12 @@ async function runKnowledgeSearch(query: string): Promise<SearchResult> {
   }
 
   const fullPrompt = buildQwenCodePrompt(query, matches);
+
+  if (config.searchRestApi && !config.openrouterApiKey) {
+    const parsed = await queryKnowledgeSearchHttp(fullPrompt);
+    return sanitizeSearchResultSources(parsed, knowledgeRoot);
+  }
+
   const parsed = await queryQwen(fullPrompt, {
     apiUrl: config.openrouterApiKey
       ? "https://openrouter.ai/api"

@@ -1,0 +1,125 @@
+openapi: 3.0.3
+info:
+  title: SpawnDock Knowledge Search API
+  version: 1.0.0
+  description: |
+    Public REST API for searching the TMA knowledge corpus.
+    Base URL for requests (behind Caddy) is `/knowledge/api` — e.g. `POST /knowledge/api/v1/search`.
+
+servers:
+  - url: /knowledge/api
+    description: Same host as this spec (via ingress)
+
+paths:
+  /v1/health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, version]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: search
+                  version:
+                    type: string
+                    example: v1
+  /v1/search:
+    post:
+      summary: Search knowledge base
+      operationId: postSearch
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                locale:
+                  type: string
+                  description: Preferred response locale (e.g. en, ru)
+      responses:
+        "200":
+          description: Search result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Optional. Same API_TOKEN as from Telegram /gettoken. Ommit for free tier (stricter limits).
+  schemas:
+    SearchResponse:
+      type: object
+      required: [answer]
+      properties:
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              file:
+                type: string
+              path:
+                type: string
+              section:
+                type: string
+              title:
+                type: string
+        meta:
+          type: object
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        tier:
+          type: string
+        limit:
+          type: string

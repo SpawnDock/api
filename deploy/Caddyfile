@@ -21,6 +21,11 @@
 		file_server
 	}
 
+	# Public knowledge: Swagger UI at /knowledge/ and REST at /knowledge/api/* (see PRD).
+	handle /knowledge* {
+		reverse_proxy search:8790
+	}
+
 	handle {
 		reverse_proxy mcp-server:3000
 	}

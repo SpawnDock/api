@@ -1,0 +1,357 @@
+#!/usr/bin/env node
+/**
+ * Knowledge search HTTP server: public /knowledge (Swagger + OpenAPI) and /knowledge/api/v1/* REST.
+ * MCP calls http://search:<port>/knowledge/api/v1/search (no X-Forwarded-For → rate limit skipped).
+ */
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PORT = parseInt(process.env.SEARCH_HTTP_PORT || process.env.QWEN_HTTP_PORT || "8790", 10);
+const TIMEOUT_MS = parseInt(process.env.QWEN_TIMEOUT_MS || process.env.SEARCH_TIMEOUT_MS || "120000", 10);
+const MAX_STDOUT = parseInt(process.env.QWEN_SEARCH_MAX_STDOUT || process.env.SEARCH_MAX_STDOUT || "524288", 10);
+const LISTEN = process.env.SEARCH_HTTP_BIND || process.env.QWEN_HTTP_BIND || "0.0.0.0";
+const API_TOKEN = (process.env.API_TOKEN || "").trim();
+
+const DEFAULT_TIERS = {
+  free: { requests_per_minute: 1, requests_per_day: 10 },
+  basic: { requests_per_minute: 10, requests_per_day: 200 },
+};
+
+function loadTiers() {
+  const raw = process.env.SEARCH_RATE_LIMIT_TIERS;
+  if (!raw) return { ...DEFAULT_TIERS };
+  try {
+    const parsed = JSON.parse(raw);
+    return {
+      free: { ...DEFAULT_TIERS.free, ...parsed.free },
+      basic: { ...DEFAULT_TIERS.basic, ...parsed.basic },
+    };
+  } catch {
+    return { ...DEFAULT_TIERS };
+  }
+}
+
+const TIERS = loadTiers();
+const rateState = new Map();
+
+function openapiPath() {
+  const container = "/opt/search/openapi.yaml";
+  if (existsSync(container)) return container;
+  return join(__dirname, "..", "..", "openapi", "knowledge-v1.yaml");
+}
+
+function readOpenapiYaml() {
+  return readFileSync(openapiPath(), "utf8");
+}
+
+function clientFacingIp(req) {
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim().length > 0) {
+    return xff.split(",")[0].trim();
+  }
+  const ra = req.socket.remoteAddress || "127.0.0.1";
+  return ra.replace(/^::ffff:/, "");
+}
+
+/** Public clients come through Caddy and send X-Forwarded-For. Direct docker/internal calls do not. */
+function isPublicFacingRequest(req) {
+  const xff = req.headers["x-forwarded-for"];
+  return typeof xff === "string" && xff.trim().length > 0;
+}
+
+function validateBearer(req) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith("Bearer ")) return "missing";
+  const token = auth.slice(7).trim();
+  if (!API_TOKEN) return token.length === 0 ? "missing" : "invalid";
+  if (token === API_TOKEN) return "ok";
+  return "invalid";
+}
+
+function resolveTier(req) {
+  const v = validateBearer(req);
+  if (v === "invalid") return "invalid";
+  if (v === "ok") return "basic";
+  return "free";
+}
+
+function checkRateLimit(tier, keyId) {
+  const t = TIERS[tier];
+  if (!t) return { ok: true };
+  const now = Date.now();
+  const minuteIdx = Math.floor(now / 60000);
+  const dayKey = new Date(now).toISOString().slice(0, 10);
+
+  let s = rateState.get(keyId);
+  if (!s) {
+    s = { minuteIdx, minuteCount: 0, dayKey, dayCount: 0 };
+    rateState.set(keyId, s);
+  }
+  if (s.dayKey !== dayKey) {
+    s.dayKey = dayKey;
+    s.dayCount = 0;
+  }
+  if (s.minuteIdx !== minuteIdx) {
+    s.minuteIdx = minuteIdx;
+    s.minuteCount = 0;
+  }
+  if (s.dayCount >= t.requests_per_day) {
+    return { ok: false, reason: "day", limit: String(t.requests_per_day) };
+  }
+  if (s.minuteCount >= t.requests_per_minute) {
+    return { ok: false, reason: "minute", limit: String(t.requests_per_minute) };
+  }
+  s.minuteCount += 1;
+  s.dayCount += 1;
+  return { ok: true };
+}
+
+function extractQwenCliResult(stdout) {
+  const trimmed = stdout.trim();
+  if (!trimmed) {
+    throw new Error("Qwen returned empty output");
+  }
+  const parsed = JSON.parse(trimmed);
+  if (!Array.isArray(parsed)) {
+    throw new Error("Qwen output is not a JSON array");
+  }
+  const resultEvent = parsed.find((entry) => entry?.type === "result") ?? null;
+  if (resultEvent === null || typeof resultEvent.result !== "string") {
+    throw new Error("Qwen output is missing a final result event");
+  }
+  let text = resultEvent.result.trim();
+  text = text
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  return text;
+}
+
+function runQwenPrompt(prompt) {
+  return new Promise((resolve, reject) => {
+    const child = spawn("qwen", ["--output-format", "json", "--prompt", prompt], {
+      env: {
+        ...process.env,
+        QWEN_OAUTH: process.env.QWEN_OAUTH || "true",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const chunks = [];
+    let stderr = "";
+    let size = 0;
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        /* ignore */
+      }
+      reject(new Error("Qwen search timeout"));
+    }, TIMEOUT_MS);
+
+    child.stdout?.on("data", (buf) => {
+      size += buf.length;
+      if (size > MAX_STDOUT) {
+        clearTimeout(timer);
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          /* ignore */
+        }
+        reject(new Error("Qwen stdout exceeded max size"));
+        return;
+      }
+      chunks.push(buf);
+    });
+    child.stderr?.on("data", (buf) => {
+      stderr += buf.toString();
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        reject(new Error(stderr.trim() || `Qwen exited with status ${code}`));
+        return;
+      }
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+  });
+}
+
+function normalizeSearchBody(rawText) {
+  let text = rawText.trim();
+  text = text
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  try {
+    const parsed = JSON.parse(text);
+    const answer = typeof parsed.answer === "string" ? parsed.answer : text;
+    let sources = Array.isArray(parsed.sources) ? parsed.sources : [];
+    sources = sources.map((s) => {
+      if (s && typeof s === "object") {
+        const file = typeof s.file === "string" ? s.file : typeof s.path === "string" ? s.path : "";
+        const section =
+          typeof s.section === "string" ? s.section : typeof s.title === "string" ? s.title : "Reference";
+        return { file, section };
+      }
+      return { file: String(s), section: "Reference" };
+    });
+    return { answer, sources };
+  } catch {
+    return { answer: rawText, sources: [] };
+  }
+}
+
+async function runSearchQuery(query, locale) {
+  const stdout = await runQwenPrompt(query);
+  const normalized = normalizeSearchBody(extractQwenCliResult(stdout));
+  const meta = {};
+  if (locale) meta.locale_requested = locale;
+  return { answer: normalized.answer, sources: normalized.sources, meta };
+}
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(body));
+}
+
+function sendError(res, status, code, message, extra = {}) {
+  const payload = { error: { code, message }, ...extra };
+  sendJson(res, status, payload);
+}
+
+const SWAGGER_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Knowledge Search API</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" crossorigin />
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin></script>
+<script>
+  window.onload = () => {
+    window.ui = SwaggerUIBundle({
+      url: '/knowledge/openapi.yaml',
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+    });
+  };
+</script>
+</body>
+</html>`;
+
+async function handleRequest(req, res) {
+  const url = new URL(req.url || "/", "http://127.0.0.1");
+  const path = url.pathname;
+
+  if (req.method === "GET" && (path === "/knowledge" || path === "/knowledge/")) {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(SWAGGER_HTML);
+    return;
+  }
+
+  if (req.method === "GET" && path === "/knowledge/openapi.yaml") {
+    res.writeHead(200, { "content-type": "application/yaml; charset=utf-8" });
+    res.end(readOpenapiYaml());
+    return;
+  }
+
+  if (req.method === "GET" && path === "/knowledge/openapi.json") {
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+    res.end(
+      JSON.stringify({
+        openapi: "3.0.3",
+        info: { title: "Redirect", version: "1" },
+        externalDocs: { description: "YAML spec", url: "/knowledge/openapi.yaml" },
+      }),
+    );
+    return;
+  }
+
+  if (req.method === "GET" && path === "/knowledge/api/v1/health") {
+    sendJson(res, 200, { status: "ok", service: "search", version: "v1" });
+    return;
+  }
+
+  if (req.method === "POST" && path === "/knowledge/api/v1/search") {
+    const tier = resolveTier(req);
+    if (tier === "invalid") {
+      sendError(res, 401, "invalid_token", "Invalid or expired API_TOKEN");
+      return;
+    }
+
+    if (isPublicFacingRequest(req)) {
+      const rateTier = tier === "basic" ? "basic" : "free";
+      const keyId = `${rateTier}:${tier === "basic" ? "token" : clientFacingIp(req)}`;
+      const rl = checkRateLimit(rateTier, keyId);
+      if (!rl.ok) {
+        sendError(res, 429, "rate_limit", `Rate limit exceeded (${rl.reason})`, {
+          tier: rateTier,
+          limit: rl.limit,
+        });
+        return;
+      }
+    }
+
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
+    }
+    let json;
+    try {
+      json = JSON.parse(body || "{}");
+    } catch {
+      sendError(res, 400, "invalid_json", "Request body must be JSON");
+      return;
+    }
+    const query = typeof json.query === "string" ? json.query : "";
+    const locale = typeof json.locale === "string" ? json.locale : undefined;
+    if (!query.trim()) {
+      sendError(res, 400, "validation_error", "Field \"query\" is required and must be non-empty");
+      return;
+    }
+
+    try {
+      const result = await runSearchQuery(query, locale);
+      sendJson(res, 200, result);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      sendError(res, 502, "search_failed", message);
+    }
+    return;
+  }
+
+  /* Legacy health for older healthchecks — redirect mindshare to v1 */
+  if (req.method === "GET" && path === "/health") {
+    sendJson(res, 200, { status: "ok", service: "search", version: "v1", note: "use /knowledge/api/v1/health" });
+    return;
+  }
+
+  sendError(res, 404, "not_found", "Not found");
+}
+
+http
+  .createServer((req, res) => {
+    handleRequest(req, res).catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!res.headersSent) {
+        res.writeHead(500, { "content-type": "application/json; charset=utf-8" });
+      }
+      res.end(JSON.stringify({ error: { code: "internal_error", message } }));
+    });
+  })
+  .listen(PORT, LISTEN, () => {
+    console.error(`search HTTP listening on http://${LISTEN}:${PORT}`);
+  });
