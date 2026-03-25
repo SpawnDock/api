@@ -24,6 +24,8 @@ fi
 TARGET_DIR="/srv/spawndock-api"
 BOT_SECRET="$(openssl rand -hex 24)"
 API_TOKEN_VALUE="$(openssl rand -hex 32)"
+USAGE_ACTOR_SALT_VALUE="$(openssl rand -hex 24)"
+OPS_USAGE_PASSWORD_VALUE="$(openssl rand -hex 24)"
 BOT_CONTROL_PLANE_URL="http://mcp-server:3000"
 PUBLIC_HOST=":80"
 TELEGRAM_MINI_APP_SHORT_NAME="tma"
@@ -87,9 +89,13 @@ QWEN_KNOWLEDGE_HOST_PATH=${TARGET_DIR}/knowledge
 PROD_QWEN_OAUTH_CREDS=${QWEN_OAUTH_CREDS_B64}
 QWEN_OAUTH_CREDS_B64=${QWEN_OAUTH_CREDS_B64}
 HF_TOKEN=
+USAGE_DATABASE_PATH=/data/usage/events.sqlite
+USAGE_ACTOR_SALT=$USAGE_ACTOR_SALT_VALUE
+OPS_USAGE_USER=ops
+OPS_USAGE_PASSWORD=$OPS_USAGE_PASSWORD_VALUE
 EOF
 
-eval "$SSH 'mkdir -p $TARGET_DIR/data/state $TARGET_DIR/knowledge'"
+eval "$SSH 'mkdir -p $TARGET_DIR/data/state $TARGET_DIR/data/usage $TARGET_DIR/knowledge'"
 eval "$SCP '$TMP_ARCHIVE' $SSH_USER@$SSH_HOST:$TARGET_DIR/release.tar.gz"
 eval "$SCP '$TMP_ENV' $SSH_USER@$SSH_HOST:$TARGET_DIR/.env"
 eval "$SSH 'chmod 0600 $TARGET_DIR/.env'"
@@ -111,3 +117,4 @@ eval "$SSH 'curl -fsS $HEALTH_URL'"
 echo "Deployed SpawnDock API to $PUBLIC_ORIGIN (health: $HEALTH_URL)"
 echo "Bundle git: $BUNDLE_REV — verify remote-up-prod output lists search and ps -a shows it running or starting."
 echo "API_TOKEN stored in remote $TARGET_DIR/.env (use Telegram /gettoken or read file on host)."
+echo "Usage dashboard: ${PUBLIC_ORIGIN}/ops/usage — Basic auth: user ops, password in remote .env (OPS_USAGE_PASSWORD)."

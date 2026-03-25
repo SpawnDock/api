@@ -7,6 +7,9 @@ cd "$ROOT"
 export COMPOSE_FILE=docker-compose.prod.yml
 
 echo "=== remote-up-prod: ROOT=$ROOT ==="
+mkdir -p "$ROOT/data/usage"
+chmod 755 "$ROOT/data/usage" 2>/dev/null || true
+
 if [[ -f .deploy-revision ]]; then
   echo "=== bundle revision ==="
   cat .deploy-revision || true
