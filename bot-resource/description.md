@@ -1,1 +1,1 @@
-{Not ready yet} Creates SpawnDock Telegram Mini App projects and sends the local bootstrap command plus preview and launch links
+SpawnDock platform bot — spawn TMA projects, get bootstrap tokens, preview live via dev tunnel

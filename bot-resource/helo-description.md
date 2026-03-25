@@ -1,9 +1,10 @@
-{Not ready yet}
+SpawnDock — open-source platform for building Telegram Mini Apps with AI-powered tooling.
 
-SpawnDock bot for Telegram Mini Apps tied to the SpawnDock control plane
+/new <title> — create a project, get the bootstrap command
+/launch <slug> — TMA link, preview URL, tunnel status
+/gettoken — MCP API key for AI agents
+/help — show this message
 
-/new <title> — registers a project and replies with a one-time bootstrap command: npx -y @spawn-dock/create@beta --token … Run that locally, then npm run dev, the bot sends preview URL, TMA gateway URL, and a Telegram Mini App open link
+Send /new, run the command locally, then pnpm dev — your TMA goes live in Telegram with an AI knowledge base connected via MCP.
 
-/launch <slug> — shows the same URLs and whether the dev tunnel is connected or offline
-
-/help — lists commands (same text as /start)
+spawn-dock.w3voice.net
