@@ -71,6 +71,8 @@ describe("setMyCommands", () => {
     for (const cmd of body.commands) {
       expect(cmd.command).toMatch(/^[a-z0-9_]+$/);
     }
-    expect(body.commands.map((c) => c.command)).toContain("gettoken");
+    const commandNames = body.commands.map((c) => c.command);
+    expect(commandNames).toContain("gettoken");
+    expect(commandNames).not.toContain("lang");
   });
 });

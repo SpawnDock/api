@@ -27,7 +27,7 @@ process.env.TELEGRAM_MINI_APP_SHORT_NAME ??= "tma";
 
 function createRuntime(): Runtime {
   return {
-    state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [], userLocales: {} },
+    state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
     connectionsBySlug: new Map(),
     pendingResponses: new Map(),
   };
@@ -49,7 +49,6 @@ function createAuthorizedRuntime(): Runtime {
         revokedAt: null,
       }],
       tunnelSessions: [],
-      userLocales: {},
     },
   };
 }
@@ -59,7 +58,7 @@ const authorizedHeaders = {
 };
 
 const mockRuntime: Runtime = {
-  state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [], userLocales: {} },
+  state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
   connectionsBySlug: new Map(),
   pendingResponses: new Map(),
 };
@@ -116,7 +115,7 @@ describe("Express server", () => {
 
   it("POST /v1/bootstrap/claim returns flat bootstrap fields", async () => {
     const app = createApp({
-      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [], userLocales: {} },
+      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
       connectionsBySlug: new Map(),
       pendingResponses: new Map(),
     });
@@ -172,7 +171,7 @@ describe("Express server", () => {
 
   it("POST /v1/bootstrap/claim replays the same credential when the token was already claimed", async () => {
     const app = createApp({
-      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [], userLocales: {} },
+      state: { projects: [], pairingTokens: [], deviceCredentials: [], tunnelSessions: [] },
       connectionsBySlug: new Map(),
       pendingResponses: new Map(),
     });
@@ -207,35 +206,6 @@ describe("Express server", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error).toBe("bot_unauthorized");
-  });
-
-  it("POST /api/bot/user-locale/sync stores locale from Telegram language_code", async () => {
-    const runtime = createRuntime();
-    const app = createApp(runtime);
-
-    const res = await request(app)
-      .post("/api/bot/user-locale/sync")
-      .set(botHeaders)
-      .send({ ownerTelegramId: 99, telegramLanguageCode: "ru-RU" });
-
-    expect(res.status).toBe(200);
-    expect(res.body.locale).toBe("ru");
-    expect(runtime.state.userLocales["99"]).toBe("ru");
-  });
-
-  it("POST /api/bot/user-locale/set updates explicit locale", async () => {
-    const runtime = createRuntime();
-    runtime.state.userLocales["5"] = "ru";
-    const app = createApp(runtime);
-
-    const res = await request(app)
-      .post("/api/bot/user-locale/set")
-      .set(botHeaders)
-      .send({ ownerTelegramId: 5, locale: "en" });
-
-    expect(res.status).toBe(200);
-    expect(res.body.locale).toBe("en");
-    expect(runtime.state.userLocales["5"]).toBe("en");
   });
 
   it("POST /projects accepts bot-authorized creation without /api prefix", async () => {
@@ -314,7 +284,6 @@ describe("Express server", () => {
         pairingTokens: [],
         deviceCredentials: [],
         tunnelSessions: [],
-        userLocales: {},
       },
       connectionsBySlug: new Map(),
       pendingResponses: new Map(),

@@ -10,7 +10,6 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { createMcpServer } from "./mcp.js";
 import { config } from "./config.js";
 import { projectRoutes } from "./routes/projects.js";
-import { botUserRoutes } from "./routes/bot-user.js";
 import { previewRoutes } from "./routes/preview.js";
 import { tmaRoutes } from "./routes/tma.js";
 import { authenticateMcpRequest } from "./mcp-auth.js";
@@ -140,7 +139,6 @@ export function createApp(runtime: Runtime): Application {
     return next();
   });
   app.use(projectRoutes(runtime, config.stateFile));
-  app.use(botUserRoutes(runtime, config.stateFile));
   app.use(tmaRoutes());
 
   // Preview proxy — MUST be mounted WITHOUT express.json() to read raw body stream
