@@ -50,13 +50,11 @@ describe("parseCommand", () => {
 });
 
 describe("bot messages", () => {
-  it("createdMessage (ru) includes bootstrap steps and links", () => {
+  it("createdMessage (ru) includes bootstrap steps without links", () => {
     const message = createdMessage(
       "ru",
       "demo-app",
       "npx @spawn-dock/create --token pair_demo",
-      "https://spawn-dock.example/preview/demo-app",
-      "https://t.me/TMASpawnerBot/tma?startapp=demo-app",
     );
 
     expect(message).toContain("Проект demo-app создан.");
@@ -65,9 +63,10 @@ describe("bot messages", () => {
     expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
     expect(message).toContain("2. После bootstrap запусти:");
     expect(message).toContain("pnpm run dev");
-    expect(message).toContain("Preview URL:");
-    expect(message).toContain("Telegram Link:");
+    expect(message).not.toContain("Preview URL:");
+    expect(message).not.toContain("Telegram Link:");
     expect(message).not.toContain("TMA URL:");
+    expect(message).not.toContain("Ссылки:");
   });
 
   it("createdMessage (en) uses English bootstrap copy", () => {
@@ -75,8 +74,6 @@ describe("bot messages", () => {
       "en",
       "demo-app",
       "npx @spawn-dock/create --token pair_demo",
-      "https://spawn-dock.example/preview/demo-app",
-      "https://t.me/TMASpawnerBot/tma?startapp=demo-app",
     );
 
     expect(message).toContain("Project demo-app created.");
@@ -84,34 +81,37 @@ describe("bot messages", () => {
     expect(message).toContain("npx @spawn-dock/create --token pair_demo");
     expect(message).toContain("2. After bootstrap, run:");
     expect(message).toContain("pnpm run dev");
+    expect(message).not.toContain("Links:");
   });
 
-  it("includes preview and telegram links in launchMessage without TMA URL", () => {
+  it("includes TMA, preview, and telegram links in launchMessage", () => {
     const message = launchMessage(
       "en",
       "demo-app",
       "connected",
+      "https://example.com/tma?tgWebAppStartParam=demo-app",
       "https://example.com/preview/demo-app",
       "https://t.me/rustgpt_bot/tma?startapp=demo-app",
     );
 
-    expect(message).not.toContain("TMA URL:");
+    expect(message).toContain("TMA URL:");
     expect(message).toContain("Telegram Link:");
     expect(message).toContain("Preview URL:");
     expect(message).toContain("Tunnel status:");
     expect(message).toContain("<code>npm run agent</code>");
   });
 
-  it("previewReadyMessage omits TMA URL", () => {
+  it("previewReadyMessage keeps all links", () => {
     const message = previewReadyMessage(
       "ru",
       "demo-app",
       "https://example.com/preview/demo-app",
       "https://t.me/rustgpt_bot/tma?startapp=demo-app",
+      "https://example.com/tma?tgWebAppStartParam=demo-app",
     );
 
     expect(message).toContain("Preview URL:");
     expect(message).toContain("Telegram Link:");
-    expect(message).not.toContain("TMA URL:");
+    expect(message).toContain("TMA URL:");
   });
 });

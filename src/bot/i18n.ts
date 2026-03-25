@@ -100,8 +100,6 @@ export function createdMessage(
   locale: BotLocale,
   slug: string,
   bootstrapCmd: string,
-  previewUrl: string,
-  telegramMiniAppUrl: string,
 ): string {
   if (locale === "ru") {
     return [
@@ -114,10 +112,6 @@ export function createdMessage(
       "",
       "2. После bootstrap запусти:",
       "<code>pnpm run dev</code>",
-      "",
-      "Ссылки:",
-      `Preview URL: ${renderLink(previewUrl)}`,
-      `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     ].join("\n");
   }
   return [
@@ -130,10 +124,6 @@ export function createdMessage(
     "",
     "2. After bootstrap, run:",
     "<code>pnpm run dev</code>",
-    "",
-    "Links:",
-    `Preview URL: ${renderLink(previewUrl)}`,
-    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
   ].join("\n");
 }
 
@@ -141,6 +131,7 @@ export function launchMessage(
   locale: BotLocale,
   slug: string,
   status: "connected" | "offline",
+  tmaUrl: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
 ): string {
@@ -153,6 +144,7 @@ export function launchMessage(
     locale === "ru" ? `Проект <b>${esc(slug)}</b>.` : `Project <b>${esc(slug)}</b>.`,
     "",
     `${statusLabel}: <b>${esc(status)}</b>`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,
     "",
@@ -230,6 +222,7 @@ export function previewReadyMessage(
   slug: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
+  tmaUrl: string,
 ): string {
   if (locale === "ru") {
     return [
@@ -237,6 +230,7 @@ export function previewReadyMessage(
       "",
       `Preview URL: ${renderLink(previewUrl)}`,
       `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+      `TMA URL: ${renderLink(tmaUrl)}`,
     ].join("\n");
   }
   return [
@@ -244,5 +238,6 @@ export function previewReadyMessage(
     "",
     `Preview URL: ${renderLink(previewUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
+    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
