@@ -139,7 +139,6 @@ function handleTunnelConnection(
 
       if (!previousConnection && result.project.ownerTelegramId != null) {
         void notifyOwnerPreviewReady({
-          state: runtime.state,
           ownerTelegramId: result.project.ownerTelegramId,
           slug: result.project.slug,
         }).catch((err) => {

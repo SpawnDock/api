@@ -1,5 +1,4 @@
 // src/bot/polling.ts
-import type { BotLocale } from "../types.js";
 import { readBotConfig } from "./config.js";
 import { getUpdates, sendMessage, deleteWebhook, setMyCommands, type TelegramUpdate } from "./telegram.js";
 import {
@@ -15,11 +14,7 @@ import {
   ackCreatingProject,
   errCreateProject,
   errLaunchGeneric,
-  errLocaleSet,
   errLaunchNotFound,
-  langHelpMessage,
-  langInvalid,
-  langSetConfirm,
   linkButtonLabels,
   getTokenMessage,
 } from "./i18n.js";
@@ -55,104 +50,30 @@ async function getLaunchInfo(controlPlaneUrl: string, botSecret: string, ownerTe
   return (await res.json()) as any;
 }
 
-async function syncUserLocale(
-  controlPlaneUrl: string,
-  botSecret: string,
-  ownerTelegramId: number,
-  telegramLanguageCode?: string,
-): Promise<BotLocale> {
-  const res = await fetch(`${controlPlaneUrl}/api/bot/user-locale/sync`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-spawndock-bot-secret": botSecret,
-    },
-    body: JSON.stringify({ ownerTelegramId, telegramLanguageCode }),
-  });
-  if (!res.ok) throw new Error(`Locale sync failed: ${res.status}`);
-  const data = (await res.json()) as { locale: BotLocale };
-  return data.locale;
-}
-
-async function setUserLocale(
-  controlPlaneUrl: string,
-  botSecret: string,
-  ownerTelegramId: number,
-  locale: BotLocale,
-): Promise<BotLocale> {
-  const res = await fetch(`${controlPlaneUrl}/api/bot/user-locale/set`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-spawndock-bot-secret": botSecret,
-    },
-    body: JSON.stringify({ ownerTelegramId, locale }),
-  });
-  if (!res.ok) throw new Error(`Locale set failed: ${res.status}`);
-  const data = (await res.json()) as { locale: BotLocale };
-  return data.locale;
-}
-
-async function resolveLocale(
-  cfg: ReturnType<typeof readBotConfig>,
-  from: { id: number; language_code?: string },
-): Promise<BotLocale> {
-  try {
-    return await syncUserLocale(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, from.id, from.language_code);
-  } catch {
-    return "en";
-  }
-}
-
 async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: TelegramUpdate): Promise<void> {
   const msg = update.message;
   if (!msg?.text || !msg.from) return;
 
   const cmd = parseCommand(msg.text);
 
-  if (cmd.tag === "lang-set") {
-    let selected: BotLocale;
-    try {
-      selected = await setUserLocale(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, msg.from.id, cmd.locale);
-    } catch {
-      const locale = await resolveLocale(cfg, msg.from);
-      await sendMessage(cfg.telegramBotToken, msg.chat.id, errLocaleSet(locale));
-      return;
-    }
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, langSetConfirm(selected));
-    return;
-  }
-
-  const locale = await resolveLocale(cfg, msg.from);
-
-  if (cmd.tag === "lang-help") {
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, langHelpMessage(locale));
-    return;
-  }
-
-  if (cmd.tag === "lang-invalid") {
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, langInvalid(locale, cmd.arg));
-    return;
-  }
-
   if (cmd.tag === "start" || cmd.tag === "help") {
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, welcomeMessage(locale));
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, welcomeMessage());
     return;
   }
 
   if (cmd.tag === "get-token") {
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, getTokenMessage(locale, cfg.apiToken));
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, getTokenMessage(cfg.apiToken));
     return;
   }
 
   if (cmd.tag === "new") {
     let data: any;
-    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, ackCreatingProject(locale));
+    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, ackCreatingProject());
     try {
       data = await createProjectViaApi(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, msg.from.id, cmd.title);
     } catch (err: any) {
       clearTimeout(ackTimeout);
-      await sendMessage(cfg.telegramBotToken, msg.chat.id, errCreateProject(locale));
+      await sendMessage(cfg.telegramBotToken, msg.chat.id, errCreateProject());
       return;
     }
     clearTimeout(ackTimeout);
@@ -162,45 +83,45 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     await sendMessage(
       cfg.telegramBotToken,
       msg.chat.id,
-      createdMessage(locale, slug, bootstrapCmd),
+      createdMessage(slug, bootstrapCmd),
     );
     return;
   }
 
   if (cmd.tag === "launch-missing") {
-    await sendMessage(cfg.telegramBotToken, msg.chat.id, launchUsageMessage(locale));
+    await sendMessage(cfg.telegramBotToken, msg.chat.id, launchUsageMessage());
     return;
   }
 
   if (cmd.tag === "launch") {
     let data: any;
-    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, ackCheckingLaunch(locale));
+    const ackTimeout = scheduleAcknowledgement(cfg, msg.chat.id, ackCheckingLaunch());
     try {
       data = await getLaunchInfo(cfg.controlPlaneUrl, cfg.controlPlaneBotSecret, msg.from.id, cmd.slug);
     } catch (err: any) {
       clearTimeout(ackTimeout);
       if (String(err.message).includes("404")) {
-        await sendMessage(cfg.telegramBotToken, msg.chat.id, errLaunchNotFound(locale));
+        await sendMessage(cfg.telegramBotToken, msg.chat.id, errLaunchNotFound());
         return;
       }
-      await sendMessage(cfg.telegramBotToken, msg.chat.id, errLaunchGeneric(locale));
+      await sendMessage(cfg.telegramBotToken, msg.chat.id, errLaunchGeneric());
       return;
     }
     clearTimeout(ackTimeout);
     const previewUrl = data.launchUrl;
     const tmaUrl = buildGatewayMiniAppUrl(previewUrl, cmd.slug);
     const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, cmd.slug);
-    const buttons = linkButtonLabels(locale);
+    const buttons = linkButtonLabels();
     await sendMessage(
       cfg.telegramBotToken,
       msg.chat.id,
-      launchMessage(locale, cmd.slug, data.status, tmaUrl, previewUrl, telegramMiniAppUrl),
+      launchMessage(cmd.slug, data.status, tmaUrl, previewUrl, telegramMiniAppUrl),
       { tmaUrl, previewUrl, telegramMiniAppUrl, buttonLabels: buttons },
     );
     return;
   }
 
-  await sendMessage(cfg.telegramBotToken, msg.chat.id, unknownMessage(locale));
+  await sendMessage(cfg.telegramBotToken, msg.chat.id, unknownMessage());
 }
 
 function scheduleAcknowledgement(

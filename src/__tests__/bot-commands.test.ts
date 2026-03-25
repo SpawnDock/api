@@ -22,18 +22,6 @@ describe("parseCommand", () => {
   it("rejects /launch without slug", () => {
     expect(parseCommand("/launch").tag).toBe("launch-missing");
   });
-  it("parses /lang without arg as lang-help", () => {
-    expect(parseCommand("/lang")).toEqual({ tag: "lang-help" });
-  });
-  it("parses /lang en", () => {
-    expect(parseCommand("/lang en")).toEqual({ tag: "lang-set", locale: "en" });
-  });
-  it("parses /lang ru", () => {
-    expect(parseCommand("/lang ru")).toEqual({ tag: "lang-set", locale: "ru" });
-  });
-  it("parses unknown /lang code as lang-invalid", () => {
-    expect(parseCommand("/lang de")).toEqual({ tag: "lang-invalid", arg: "de" });
-  });
   it("parses /getToken", () => {
     expect(parseCommand("/getToken")).toEqual({ tag: "get-token" });
   });
@@ -50,28 +38,8 @@ describe("parseCommand", () => {
 });
 
 describe("bot messages", () => {
-  it("createdMessage (ru) includes bootstrap steps without links", () => {
+  it("createdMessage uses English bootstrap copy", () => {
     const message = createdMessage(
-      "ru",
-      "demo-app",
-      "npx @spawn-dock/create --token pair_demo",
-    );
-
-    expect(message).toContain("Проект demo-app создан.");
-    expect(message).toContain("1. Запусти bootstrap-команду локально:");
-    expect(message).toContain("npx @spawn-dock/create --token pair_demo");
-    expect(message).toContain("Эту команду можно запускать повторно для этого проекта.");
-    expect(message).toContain("2. После bootstrap запусти:");
-    expect(message).toContain("pnpm run dev");
-    expect(message).not.toContain("Preview URL:");
-    expect(message).not.toContain("Telegram Link:");
-    expect(message).not.toContain("TMA URL:");
-    expect(message).not.toContain("Ссылки:");
-  });
-
-  it("createdMessage (en) uses English bootstrap copy", () => {
-    const message = createdMessage(
-      "en",
       "demo-app",
       "npx @spawn-dock/create --token pair_demo",
     );
@@ -86,7 +54,6 @@ describe("bot messages", () => {
 
   it("includes TMA, preview, and telegram links in launchMessage", () => {
     const message = launchMessage(
-      "en",
       "demo-app",
       "connected",
       "https://example.com/tma?tgWebAppStartParam=demo-app",
@@ -103,7 +70,6 @@ describe("bot messages", () => {
 
   it("previewReadyMessage keeps all links", () => {
     const message = previewReadyMessage(
-      "ru",
       "demo-app",
       "https://example.com/preview/demo-app",
       "https://t.me/rustgpt_bot/tma?startapp=demo-app",
