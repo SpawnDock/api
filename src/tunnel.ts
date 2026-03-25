@@ -6,6 +6,8 @@ import { connectTunnelSession, disconnectTunnelSession, heartbeatTunnelSession }
 import { saveState } from "./store.js";
 import { config } from "./config.js";
 import { notifyOwnerPreviewReady } from "./bot/preview-notify.js";
+import { recordUsageEvent } from "./usage/db.js";
+import { hashActorValue } from "./usage/actor.js";
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -136,6 +138,14 @@ function handleTunnelConnection(
       }
 
       saveState(stateFilePath, runtime.state);
+
+      recordUsageEvent({
+        service: "tunnel",
+        eventType: "tunnel_connect",
+        actorType: "tunnel_client",
+        actorKey: hashActorValue(`${device.id}:${result.project.slug}`),
+        meta: { projectSlug: result.project.slug },
+      });
 
       if (!previousConnection && result.project.ownerTelegramId != null) {
         void notifyOwnerPreviewReady({

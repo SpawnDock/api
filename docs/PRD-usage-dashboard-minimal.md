@@ -2,7 +2,7 @@
 
 **Версия документа:** 0.1  
 **Дата:** 2026-03-25  
-**Статус:** черновик требований (без реализации)
+**Статус:** реализовано MVP в `repo/api` (SQLite `USAGE_DATABASE_PATH`, панель `/ops/usage`, см. `.env.example` и `docker-compose.prod.yml`).
 
 ---
 

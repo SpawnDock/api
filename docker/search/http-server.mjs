@@ -9,6 +9,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { corpusMaxMtime, rankKnowledgeForQuery } from "./knowledge-rank.mjs";
+import { hashActorValue, recordSearchUsage } from "./usage-log.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.SEARCH_HTTP_PORT || process.env.QWEN_HTTP_PORT || "8790", 10);
@@ -156,6 +157,21 @@ function resolveTier(req) {
   if (v === "invalid") return "invalid";
   if (v === "ok") return "basic";
   return "free";
+}
+
+function searchUsageActor(req) {
+  const auth = req.headers.authorization;
+  if (typeof auth === "string" && auth.startsWith("Bearer ")) {
+    const token = auth.slice(7).trim();
+    if (token) {
+      return { actorType: "api_token", actorKey: hashActorValue(token) };
+    }
+  }
+  if (isPublicFacingRequest(req)) {
+    return { actorType: "anonymous_ip", actorKey: hashActorValue(clientFacingIp(req)) };
+  }
+  const ra = req.socket.remoteAddress || "internal";
+  return { actorType: "internal", actorKey: hashActorValue(`dock:${ra}`) };
 }
 
 function checkRateLimit(tier, keyId) {
@@ -405,11 +421,21 @@ async function handleRequest(req, res) {
       return;
     }
 
+    const rateTier = tier === "basic" ? "basic" : "free";
+    const usageActor = searchUsageActor(req);
+
     if (isPublicFacingRequest(req)) {
-      const rateTier = tier === "basic" ? "basic" : "free";
       const keyId = `${rateTier}:${tier === "basic" ? "token" : clientFacingIp(req)}`;
       const rl = checkRateLimit(rateTier, keyId);
       if (!rl.ok) {
+        recordSearchUsage({
+          eventType: "search_rate_limit",
+          actorType: usageActor.actorType,
+          actorKey: usageActor.actorKey,
+          tier: rateTier,
+          status: 429,
+          meta: { reason: rl.reason },
+        });
         sendError(res, 429, "rate_limit", `Rate limit exceeded (${rl.reason})`, {
           tier: rateTier,
           limit: rl.limit,
@@ -437,9 +463,25 @@ async function handleRequest(req, res) {
 
     try {
       const result = await runSearchQuery(query);
+      recordSearchUsage({
+        eventType: "search_query",
+        actorType: usageActor.actorType,
+        actorKey: usageActor.actorKey,
+        tier: rateTier,
+        status: 200,
+        meta: { cache_hit: result.meta?.cache_hit === true },
+      });
       sendJson(res, 200, result);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      recordSearchUsage({
+        eventType: "search_error",
+        actorType: usageActor.actorType,
+        actorKey: usageActor.actorKey,
+        tier: rateTier,
+        status: 502,
+        meta: { message: message.slice(0, 500) },
+      });
       sendError(res, 502, "search_failed", message);
     }
     return;

@@ -18,7 +18,7 @@ WORKDIR /opt/search
 COPY docker/search/package.json docker/search/package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY docker/search/http-server.mjs docker/search/knowledge-rank.mjs ./
+COPY docker/search/http-server.mjs docker/search/knowledge-rank.mjs docker/search/usage-log.mjs ./
 COPY openapi/knowledge-v1.yaml ./openapi.yaml
 COPY knowledge ./knowledge
 

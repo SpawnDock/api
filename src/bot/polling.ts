@@ -1,4 +1,5 @@
 // src/bot/polling.ts
+import { recordUsageEvent } from "../usage/db.js";
 import { readBotConfig } from "./config.js";
 import { getUpdates, sendMessage, deleteWebhook, setMyCommands, type TelegramUpdate } from "./telegram.js";
 import {
@@ -55,6 +56,12 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
   if (!msg?.text || !msg.from) return;
 
   const cmd = parseCommand(msg.text);
+  recordUsageEvent({
+    service: "bot",
+    eventType: `cmd_${cmd.tag}`,
+    actorType: "telegram_user",
+    actorKey: `tg:${msg.from.id}`,
+  });
 
   if (cmd.tag === "start" || cmd.tag === "help") {
     await sendMessage(cfg.telegramBotToken, msg.chat.id, welcomeMessage());

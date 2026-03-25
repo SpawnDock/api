@@ -13,6 +13,10 @@ import { projectRoutes } from "./routes/projects.js";
 import { previewRoutes } from "./routes/preview.js";
 import { tmaRoutes } from "./routes/tma.js";
 import { authenticateMcpRequest } from "./mcp-auth.js";
+import { hashActorValue } from "./usage/actor.js";
+import { createUsageDashboardRouter, landingPixelHandler } from "./usage/dashboard.js";
+import { recordUsageEvent } from "./usage/db.js";
+import { usageMcpHttpMiddleware } from "./usage/mcp-middleware.js";
 import type { Runtime } from "./types.js";
 
 const SSE_PADDING = `:${" ".repeat(2048)}\n\n`;
@@ -80,6 +84,7 @@ class BufferedSSEServerTransport extends SSEServerTransport {
 
 export function createApp(runtime: Runtime): Application {
   const app = express();
+  app.set("trust proxy", 1);
   const jsonBodyParser = express.json();
   const controlPlaneRateLimit = rateLimit({
     windowMs: 1000,
@@ -89,6 +94,24 @@ export function createApp(runtime: Runtime): Application {
   });
 
   app.use(cors());
+
+  app.get("/ops/pixel/landing.gif", (req, res) => {
+    const xff = req.headers["x-forwarded-for"];
+    const rawIp =
+      typeof xff === "string" && xff.trim().length > 0
+        ? xff.split(",")[0].trim()
+        : req.socket.remoteAddress?.replace(/^::ffff:/, "") || "unknown";
+    recordUsageEvent({
+      service: "landing",
+      eventType: "page_view",
+      actorType: "anonymous_ip",
+      actorKey: hashActorValue(rawIp),
+    });
+    landingPixelHandler(req, res);
+  });
+
+  app.use(usageMcpHttpMiddleware);
+
   app.use((req, res, next) => {
     if (
       req.path.startsWith("/api/") ||
@@ -219,6 +242,9 @@ export function createApp(runtime: Runtime): Application {
   app.get("/mcp/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  app.use("/ops/usage", createUsageDashboardRouter());
+
   app.all("/mcp", handleStreamableMcp);
   app.all("/mcp/sse", handleStreamableMcp);
   app.post("/mcp/messages", handleMessages);

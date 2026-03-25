@@ -44,8 +44,13 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_MINI_APP_SHORT_NAME: ${TELEGRAM_MINI_APP_SHORT_NAME:-}
       HF_TOKEN: ${HF_TOKEN:-}
+      USAGE_DATABASE_PATH: /data/usage/events.sqlite
+      USAGE_ACTOR_SALT: ${USAGE_ACTOR_SALT:-dev-usage-salt}
+      OPS_USAGE_USER: ${OPS_USAGE_USER:-}
+      OPS_USAGE_PASSWORD: ${OPS_USAGE_PASSWORD:-}
     volumes:
       - ./data/state:/app/.spawndock
+      - ./data/usage:/data/usage
     depends_on:
       qwen:
         condition: service_healthy
@@ -87,6 +92,10 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_MINI_APP_SHORT_NAME: ${TELEGRAM_MINI_APP_SHORT_NAME:-}
       HF_TOKEN: ${HF_TOKEN:-}
+      USAGE_DATABASE_PATH: /data/usage/events.sqlite
+      USAGE_ACTOR_SALT: ${USAGE_ACTOR_SALT:-dev-usage-salt}
+    volumes:
+      - ./data/usage:/data/usage
     depends_on:
       mcp-server:
         condition: service_healthy

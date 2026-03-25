@@ -263,7 +263,7 @@ npm-пакет `mcp-tma-client` в `packages/mcp-tma-client/`. Работает 
 ## Спецификации (PRD)
 
 - `docs/PRD-public-knowledge-search-service.md` — публичный `/knowledge` API
-- `docs/PRD-usage-dashboard-minimal.md` — минимальная панель использования (search, mcp, bot, tunnel, landing)
+- `docs/PRD-usage-dashboard-minimal.md` — панель использования (SQLite); UI: **`/ops/usage`** (Basic Auth `OPS_USAGE_*`), пиксель лендинга: **`/ops/pixel/landing.gif`**
 
 ## Структура проекта
 
