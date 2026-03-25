@@ -100,9 +100,6 @@ export function createdMessage(
   locale: BotLocale,
   slug: string,
   bootstrapCmd: string,
-  previewUrl: string,
-  telegramMiniAppUrl: string,
-  tmaUrl: string,
 ): string {
   if (locale === "ru") {
     return [
@@ -115,11 +112,6 @@ export function createdMessage(
       "",
       "2. После bootstrap запусти:",
       "<code>pnpm run dev</code>",
-      "",
-      "Ссылки:",
-      `Preview URL: ${renderLink(previewUrl)}`,
-      `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-      `TMA URL: ${renderLink(tmaUrl)}`,
     ].join("\n");
   }
   return [
@@ -132,11 +124,6 @@ export function createdMessage(
     "",
     "2. After bootstrap, run:",
     "<code>pnpm run dev</code>",
-    "",
-    "Links:",
-    `Preview URL: ${renderLink(previewUrl)}`,
-    `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
 

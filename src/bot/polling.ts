@@ -159,13 +159,10 @@ async function processUpdate(cfg: ReturnType<typeof readBotConfig>, update: Tele
     const slug = data.project.slug;
     const token = data.pairingToken.token;
     const bootstrapCmd = `npx @spawn-dock/create --token ${token}`;
-    const previewUrl = data.launchUrl;
-    const tmaUrl = buildGatewayMiniAppUrl(previewUrl, slug);
-    const telegramMiniAppUrl = buildTelegramMiniAppUrl(cfg.telegramBotUsername, cfg.telegramMiniAppShortName, slug);
     await sendMessage(
       cfg.telegramBotToken,
       msg.chat.id,
-      createdMessage(locale, slug, bootstrapCmd, previewUrl, telegramMiniAppUrl, tmaUrl),
+      createdMessage(locale, slug, bootstrapCmd),
     );
     return;
   }
