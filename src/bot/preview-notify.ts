@@ -28,7 +28,7 @@ export async function notifyOwnerPreviewReady(input: {
   const tmaUrl = buildGatewayMiniAppUrl(previewUrl, input.slug);
   const telegramMiniAppUrl = buildTelegramMiniAppUrl(botUsername, miniAppShortName, input.slug);
 
-  const html = previewReadyMessage(locale, input.slug, previewUrl, telegramMiniAppUrl, tmaUrl);
+  const html = previewReadyMessage(locale, input.slug, previewUrl, telegramMiniAppUrl);
 
   await sendMessage(token, input.ownerTelegramId, html, {
     tmaUrl,

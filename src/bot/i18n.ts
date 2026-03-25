@@ -102,7 +102,6 @@ export function createdMessage(
   bootstrapCmd: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
-  tmaUrl: string,
 ): string {
   if (locale === "ru") {
     return [
@@ -119,7 +118,6 @@ export function createdMessage(
       "Ссылки:",
       `Preview URL: ${renderLink(previewUrl)}`,
       `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-      `TMA URL: ${renderLink(tmaUrl)}`,
     ].join("\n");
   }
   return [
@@ -136,7 +134,6 @@ export function createdMessage(
     "Links:",
     `Preview URL: ${renderLink(previewUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
 
@@ -144,7 +141,6 @@ export function launchMessage(
   locale: BotLocale,
   slug: string,
   status: "connected" | "offline",
-  tmaUrl: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
 ): string {
@@ -157,7 +153,6 @@ export function launchMessage(
     locale === "ru" ? `Проект <b>${esc(slug)}</b>.` : `Project <b>${esc(slug)}</b>.`,
     "",
     `${statusLabel}: <b>${esc(status)}</b>`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
     `Preview URL: ${renderLink(previewUrl)}`,
     "",
@@ -235,7 +230,6 @@ export function previewReadyMessage(
   slug: string,
   previewUrl: string,
   telegramMiniAppUrl: string,
-  tmaUrl: string,
 ): string {
   if (locale === "ru") {
     return [
@@ -243,7 +237,6 @@ export function previewReadyMessage(
       "",
       `Preview URL: ${renderLink(previewUrl)}`,
       `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-      `TMA URL: ${renderLink(tmaUrl)}`,
     ].join("\n");
   }
   return [
@@ -251,6 +244,5 @@ export function previewReadyMessage(
     "",
     `Preview URL: ${renderLink(previewUrl)}`,
     `Telegram Link: ${renderLink(telegramMiniAppUrl)}`,
-    `TMA URL: ${renderLink(tmaUrl)}`,
   ].join("\n");
 }
