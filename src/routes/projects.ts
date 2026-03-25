@@ -103,6 +103,7 @@ export function projectRoutes(runtime: Runtime, stateFilePath: string): Router {
       deviceCredential: { id: result.deviceCredential.id, label: result.deviceCredential.label },
       deviceSecret: result.deviceCredential.secret,
       mcpApiKey: result.mcpApiKey,
+      ...(config.apiToken.length > 0 ? { apiToken: config.apiToken } : {}),
       launchUrl: buildLaunchUrl(config.publicOrigin, project.slug, config.previewPrefix),
       tunnelWsUrl: `${config.publicOrigin.replace(/^http/, "ws")}${config.tunnelPath}?token=${result.deviceCredential.secret}`,
       controlPlaneUrl: config.publicOrigin,
