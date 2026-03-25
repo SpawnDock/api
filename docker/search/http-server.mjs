@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { rankKnowledgeForQuery } from "./knowledge-rank.mjs";
+import { corpusMaxMtime, rankKnowledgeForQuery } from "./knowledge-rank.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.SEARCH_HTTP_PORT || process.env.QWEN_HTTP_PORT || "8790", 10);
@@ -16,6 +16,8 @@ const TIMEOUT_MS = parseInt(process.env.QWEN_TIMEOUT_MS || process.env.SEARCH_TI
 const MAX_STDOUT = parseInt(process.env.QWEN_SEARCH_MAX_STDOUT || process.env.SEARCH_MAX_STDOUT || "524288", 10);
 const LISTEN = process.env.SEARCH_HTTP_BIND || process.env.QWEN_HTTP_BIND || "0.0.0.0";
 const API_TOKEN = (process.env.API_TOKEN || "").trim();
+const SEARCH_RESPONSE_CACHE_MAX = parseInt(process.env.SEARCH_RESPONSE_CACHE_MAX || "64", 10);
+const KNOWLEDGE_CACHE_REVISION = (process.env.KNOWLEDGE_CACHE_REVISION || "").trim();
 
 const DEFAULT_TIERS = {
   free: { requests_per_minute: 1, requests_per_day: 10 },
@@ -102,6 +104,42 @@ function buildSearchPrompt(query, locale, matches) {
 
 function readOpenapiYaml() {
   return readFileSync(openapiPath(), "utf8");
+}
+
+/** LRU-ish: move key to end on get (Map preserves insertion order). */
+const searchResponseCache = new Map();
+
+function normalizeQueryForCache(q) {
+  return q.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function searchCacheKey(knowledgeRoot, locale, query) {
+  const mtime = knowledgeRoot ? corpusMaxMtime(knowledgeRoot) : 0;
+  const loc = (locale ?? "").trim().toLowerCase();
+  return `${KNOWLEDGE_CACHE_REVISION}|${mtime}|${loc}|${normalizeQueryForCache(query)}`;
+}
+
+function searchCacheGet(key) {
+  const v = searchResponseCache.get(key);
+  if (v !== undefined) {
+    searchResponseCache.delete(key);
+    searchResponseCache.set(key, v);
+  }
+  return v;
+}
+
+function searchCacheSet(key, value) {
+  if (SEARCH_RESPONSE_CACHE_MAX <= 0) {
+    return;
+  }
+  if (searchResponseCache.has(key)) {
+    searchResponseCache.delete(key);
+  }
+  searchResponseCache.set(key, value);
+  while (searchResponseCache.size > SEARCH_RESPONSE_CACHE_MAX) {
+    const first = searchResponseCache.keys().next().value;
+    searchResponseCache.delete(first);
+  }
 }
 
 function clientFacingIp(req) {
@@ -279,6 +317,15 @@ function normalizeSearchBody(rawText) {
 
 async function runSearchQuery(query, locale) {
   const knowledgeRoot = resolveKnowledgeRoot();
+  const cacheKey = searchCacheKey(knowledgeRoot, locale, query);
+  const cached = searchCacheGet(cacheKey);
+  if (cached) {
+    return {
+      ...cached,
+      meta: { ...cached.meta, cache_hit: true },
+    };
+  }
+
   let matches = [];
   if (knowledgeRoot) {
     try {
@@ -296,7 +343,9 @@ async function runSearchQuery(query, locale) {
   }
   const meta = {};
   if (locale) meta.locale_requested = locale;
-  return { answer: normalized.answer, sources, meta };
+  const result = { answer: normalized.answer, sources, meta };
+  searchCacheSet(cacheKey, result);
+  return result;
 }
 
 function sendJson(res, status, body) {

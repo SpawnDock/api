@@ -169,7 +169,7 @@ function walkKnowledgeTree(dir) {
   return files;
 }
 
-function corpusMaxMtime(rootDir) {
+export function corpusMaxMtime(rootDir) {
   let max = 0;
   try {
     for (const p of walkKnowledgeTree(rootDir)) {

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { rankCorpusWithMiniSearch } from "./corpus-minisearch.js";
 import type { SearchResult } from "./qwen/parser.js";
 
 interface KnowledgeDocument {
@@ -84,6 +85,21 @@ export function searchLocalKnowledgeContext(
 }
 
 export function rankDocuments(
+  query: string,
+  documents: ReadonlyArray<KnowledgeDocument>,
+): ReadonlyArray<RankedDocument> {
+  const mode = (process.env.SEARCH_RANKER || "minisearch").toLowerCase();
+  if (mode === "legacy") {
+    return rankDocumentsLegacy(query, documents);
+  }
+  const mini = rankCorpusWithMiniSearch(query, documents);
+  if (mini.length > 0) {
+    return mini;
+  }
+  return rankDocumentsLegacy(query, documents);
+}
+
+function rankDocumentsLegacy(
   query: string,
   documents: ReadonlyArray<KnowledgeDocument>,
 ): ReadonlyArray<RankedDocument> {
